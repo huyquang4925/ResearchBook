@@ -18,11 +18,12 @@ if [ -z "$PYTHON" ]; then
   exit 1
 fi
 
-"$PYTHON" "$SCRIPT_DIR/scripts/launcher.py" --dev "$@"
-STATUS=$?
+RESTARTED=""
 # Exit code 75 = the "Install update" button: relaunch on the updated code.
-if [ "$STATUS" -eq 75 ]; then
-  "$PYTHON" "$SCRIPT_DIR/scripts/launcher.py" --dev "$@" --restarted
+while :; do
+  "$PYTHON" "$SCRIPT_DIR/scripts/launcher.py" --dev "$@" $RESTARTED
   STATUS=$?
-fi
+  [ "$STATUS" -eq 75 ] || break
+  RESTARTED="--restarted"
+done
 exit "$STATUS"

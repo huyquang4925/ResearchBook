@@ -61,6 +61,13 @@ def test_dev_sh_adds_dev_flag_and_restarts_after_update(tmp_path):
     assert calls == [f"{launcher} --dev --no-browser", f"{launcher} --dev --no-browser --restarted"]
 
 
+def test_launchers_restart_after_every_update(tmp_path):
+    result, calls = _run("start.sh", [], tmp_path, codes={1: 75, 2: 75})
+    assert result.returncode == 0, result.stderr
+    launcher = f"{ROOT / 'scripts' / 'launcher.py'}"
+    assert calls == [launcher, f"{launcher} --restarted", f"{launcher} --restarted"]
+
+
 def test_launchers_preserve_non_update_exit_code(tmp_path):
     result, calls = _run("start.sh", [], tmp_path, codes={1: 3})
     assert result.returncode == 3
