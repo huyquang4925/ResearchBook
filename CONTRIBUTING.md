@@ -26,8 +26,8 @@ Run the app from source (first run creates `backend/.venv`, installs dependencie
 
 | | Windows | macOS / Linux |
 |---|---|---|
-| Normal | `start.bat` | `python3 scripts/launcher.py` |
-| Hot reload (backend + Vite) | `dev.bat` | `python3 scripts/launcher.py --dev` |
+| Normal | `start.bat` | `./start.sh` |
+| Hot reload (backend + Vite) | `dev.bat` | `./dev.sh` |
 
 The app opens at http://127.0.0.1:8000. Add an API key for any one provider in **Settings**.
 
