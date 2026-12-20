@@ -524,6 +524,7 @@
  "Tên biến không hợp lệ.": "Invalid variable name.",
  "Tên model không được có dấu cách.": "The model name can't contain spaces.",
  "Tên máy chủ không hợp lệ. Hãy mở ResearchBook bằng http://127.0.0.1:8000": "Invalid host name. Open ResearchBook at http://127.0.0.1:8000",
+ "Tên nguồn được sắp xếp theo ngôn ngữ giao diện, kể cả khi nhóm theo loại nguồn.": "Source titles now follow the interface language when sorted by name or within each source type.",
  "Tên thư mục không được để trống.": "The folder name can't be empty.",
  "Tìm theo từ khoá tiếng Anh và tiếng Pháp tốt ngang tiếng Việt: gõ thiếu dấu, số ít / số nhiều, gõ sai chính tả, viết tắt, hỏi theo chương / phần bằng chữ (chapitre deux, third part, 3e partie).": "Keyword search in English and French is now as good as in Vietnamese: missing accents, singular / plural, typos, abbreviations, and chapters / parts written in words (chapitre deux, third part, 3e partie).",
  "Tìm theo từ khoá trong tài liệu tiếng Trung và tiếng Tây Ban Nha chính xác hơn, kể cả hỏi theo chương / phần.": "Keyword search in Chinese and Spanish documents is more accurate, including questions about chapters / parts.",

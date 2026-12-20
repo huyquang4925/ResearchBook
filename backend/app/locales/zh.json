@@ -488,6 +488,7 @@
  "Tên biến không hợp lệ.": "变量名无效。",
  "Tên model không được có dấu cách.": "模型名称不能包含空格。",
  "Tên máy chủ không hợp lệ. Hãy mở ResearchBook bằng http://127.0.0.1:8000": "主机名无效。请通过 http://127.0.0.1:8000 打开 ResearchBook",
+ "Tên nguồn được sắp xếp theo ngôn ngữ giao diện, kể cả khi nhóm theo loại nguồn.": "来源标题现在按界面语言排序，按来源类型分组时也会使用此排序方式。",
  "Tên thư mục không được để trống.": "文件夹名称不能为空。",
  "Tìm theo từ khoá tiếng Anh và tiếng Pháp tốt ngang tiếng Việt: gõ thiếu dấu, số ít / số nhiều, gõ sai chính tả, viết tắt, hỏi theo chương / phần bằng chữ (chapitre deux, third part, 3e partie).": "英语和法语的关键词搜索现在与越南语一样好用：缺少重音符号、单复数、拼写错误、缩写，以及用文字写的章节 / 部分（chapitre deux、third part、3e partie）。",
  "Tìm theo từ khoá trong tài liệu tiếng Trung và tiếng Tây Ban Nha chính xác hơn, kể cả hỏi theo chương / phần.": "中文和西班牙语文档的关键词搜索更准确，包括按章节 / 部分提问。",

@@ -524,6 +524,7 @@
  "Tên biến không hợp lệ.": "Nombre de variable no válido.",
  "Tên model không được có dấu cách.": "El nombre del modelo no puede contener espacios.",
  "Tên máy chủ không hợp lệ. Hãy mở ResearchBook bằng http://127.0.0.1:8000": "Nombre de host no válido. Abre ResearchBook en http://127.0.0.1:8000",
+ "Tên nguồn được sắp xếp theo ngôn ngữ giao diện, kể cả khi nhóm theo loại nguồn.": "Los títulos de las fuentes se ordenan según el idioma de la interfaz, incluso dentro de cada tipo de fuente.",
  "Tên thư mục không được để trống.": "El nombre de la carpeta no puede estar vacío.",
  "Tìm theo từ khoá tiếng Anh và tiếng Pháp tốt ngang tiếng Việt: gõ thiếu dấu, số ít / số nhiều, gõ sai chính tả, viết tắt, hỏi theo chương / phần bằng chữ (chapitre deux, third part, 3e partie).": "La búsqueda por palabras clave en inglés y francés ahora funciona tan bien como en vietnamita: acentos olvidados, singular / plural, erratas, abreviaturas y capítulos / partes escritos con letras (chapitre deux, third part, 3e partie).",
  "Tìm theo từ khoá trong tài liệu tiếng Trung và tiếng Tây Ban Nha chính xác hơn, kể cả hỏi theo chương / phần.": "La búsqueda por palabras clave en documentos en chino y español es más precisa, también al preguntar por capítulos / partes.",

@@ -26,7 +26,7 @@ import {
 import { api } from "../../api/client";
 import { keys, useSources } from "../../api/hooks";
 import type { Source, SourceFolder } from "../../api/types";
-import { N, fmtNum, t, tr } from "../../i18n";
+import { N, fmtNum, locale, t, tr } from "../../i18n";
 import { fold } from "../../lib/fold";
 import { EV_ADD_SOURCE, EV_FOCUS_SOURCE_SEARCH } from "../../lib/shortcuts";
 import { Popover } from "../common/Popover";
@@ -35,6 +35,7 @@ import { TitleEditor } from "../common/TitleEditor";
 import { Button, PanelToggleButton, askConfirm, toast } from "../common/ui";
 import AddSourceDialog from "./AddSourceDialog";
 import { IndexBadge } from "./IndexBadge";
+import { sortSources, type SortKey } from "./sortSources";
 import { SourceIcon } from "./SourceIcon";
 import SourceViewer, { type Highlight } from "./SourceViewer";
 
@@ -60,7 +61,6 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 type ViewMode = "list" | "folders";
-type SortKey = "added" | "newest" | "name" | "type";
 const SORTS: { key: SortKey; label: string }[] = [
   { key: "added", label: N("Thứ tự thêm") },
   { key: "newest", label: N("Mới thêm trước") },
@@ -84,14 +84,6 @@ function writeLocal(key: string, value: string): void {
   } catch {
     /* trình duyệt chặn lưu trữ */
   }
-}
-
-function sortSources(list: Source[], key: SortKey): Source[] {
-  const out = [...list];
-  if (key === "newest") out.reverse();
-  else if (key === "name") out.sort((a, b) => a.title.localeCompare(b.title, "vi", { numeric: true }));
-  else if (key === "type") out.sort((a, b) => a.type.localeCompare(b.type) || a.title.localeCompare(b.title, "vi", { numeric: true }));
-  return out;
 }
 
 export default function SourcesPanel({
@@ -186,9 +178,10 @@ export default function SourcesPanel({
   const allOn = ready.length > 0 && ready.every((s) => s.enabled);
   const someOn = ready.some((s) => s.enabled);
   const q = fold(query.trim());
+  const uiLocale = locale();
   const shown = useMemo(
-    () => sortSources(q ? list.filter((s) => fold(s.title).includes(q)) : list, sort),
-    [list, q, sort],
+    () => sortSources(q ? list.filter((s) => fold(s.title).includes(q)) : list, sort, uiLocale),
+    [list, q, sort, uiLocale],
   );
   const membership = useMemo(() => {
     const m = new Map<string, string[]>();
