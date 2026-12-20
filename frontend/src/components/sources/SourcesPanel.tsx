@@ -460,7 +460,6 @@ function FolderView({
       return next;
     });
 
-  const byId = new Map(shown.map((s) => [s.id, s]));
   const unfiled = shown.filter((s) => !(membership.get(s.id) ?? []).length);
 
   /** Thả nguồn vào thư mục `target` (null = "Chưa xếp thư mục"): chuyển khỏi thư mục cũ, giữ Ctrl / Alt để chép. */
@@ -481,7 +480,10 @@ function FolderView({
     void setSourceFolders(data.id, [...current]);
   };
 
-  const sections = folders.map((f) => ({ folder: f, items: f.source_ids.map((id) => byId.get(id)).filter((s): s is Source => !!s) }));
+  const sections = folders.map((f) => {
+    const ids = new Set(f.source_ids);
+    return { folder: f, items: shown.filter((s) => ids.has(s.id)) };
+  });
   return (
     <div className="space-y-1">
       {creating && (
