@@ -566,7 +566,10 @@ cd backend
 ```bat
 cd frontend
 npm run typecheck
+npm test
 ```
+
+`npm test` chạy thẳng TypeScript nên cần Node.js 22.6+.
 
 Máy chủ MCP và lệnh `rsbook` (Node, không cần Python; backend giả, không gọi mạng):
 
@@ -575,7 +578,7 @@ node scripts\test_mcp.js
 node scripts\test_cli.js
 ```
 
-Workflow `.github/workflows/ci.yml` chạy tất cả (build giao diện, `npm audit`, bản dịch, pytest, hai tệp trên) cho mỗi PR và mỗi lần đẩy lên `main`; Actions được ghim theo mã commit.
+Workflow `.github/workflows/ci.yml` chạy tất cả (build và kiểm thử giao diện, `npm audit`, bản dịch, pytest, hai tệp trên) cho mỗi PR và mỗi lần đẩy lên `main`; Actions được ghim theo mã commit.
 
 Test dùng provider giả, không gọi API thật và không tốn tiền. Muốn tạo lại file PDF mẫu: `.venv\Scripts\python tests\make_fixtures.py`.
 

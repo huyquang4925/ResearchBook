@@ -39,6 +39,7 @@ CI runs all of these on every pull request; please run them locally first.
 
 ```bash
 cd frontend && npm ci && npm run typecheck && npm run build && cd ..
+npm --prefix frontend test
 python -m pip install -r backend/requirements-dev.txt
 python -X utf8 scripts/i18n_check.py check
 python -m pytest -q backend/tests
@@ -46,7 +47,7 @@ node scripts/test_mcp.js
 node scripts/test_cli.js
 ```
 
-Tests use fake providers: they never call a real AI API and cost nothing.
+Tests use fake providers: they never call a real AI API and cost nothing. `npm test` needs Node.js 22.6+ because it runs TypeScript directly.
 
 ## Translations
 
