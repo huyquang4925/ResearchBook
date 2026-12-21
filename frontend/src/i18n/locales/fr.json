@@ -1196,6 +1196,10 @@
  "Đang dùng · đã đọc xong": "Utilisé · lecture terminée",
  "Đang gỡ": "Désinstallation en cours",
  "Đang gửi…": "Envoi…",
+ "Đang hiện {shown}/{n} ghi chú": {
+  "one": "{shown}/{n} note affichée",
+  "other": "{shown}/{n} notes affichées"
+ },
  "Đang hỏi nhà cung cấp…": "Interrogation du fournisseur…",
  "Đang khoá": "Verrouillé",
  "Đang kiểm tra…": "Vérification…",

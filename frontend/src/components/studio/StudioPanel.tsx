@@ -47,7 +47,7 @@ import { AudioNoteView } from "./AudioNote";
 import { FlashcardsView } from "./Flashcards";
 import { StudioTaskDialog, type StudioDialogKind } from "./StudioTaskDialog";
 import { TemplatesDialog } from "./TemplatesDialog";
-import { filterNotes } from "./noteSearch";
+import { indexNotes, searchNotes } from "./noteSearch";
 import { useStudioRun, type StudioRun } from "./useStudioRun";
 
 /**
@@ -159,8 +159,10 @@ export default function StudioPanel({
   const opened = notes.data?.find((n) => n.id === openId);
   const query = queryByNotebook.notebookId === notebookId ? queryByNotebook.query : "";
   const setQuery = (value: string) => setQueryByNotebook({ notebookId, query: value });
-  const shownNotes = useMemo(() => filterNotes(notes.data ?? [], query), [notes.data, query]);
+  const noteIndex = useMemo(() => indexNotes(notes.data ?? []), [notes.data]);
+  const shownNotes = useMemo(() => searchNotes(noteIndex, query), [noteIndex, query]);
   const trimmedQuery = query.trim();
+  const filtering = shownNotes.length !== noteIndex.length;
 
   // Mức suy luận do Studio tự chọn theo tác vụ (Thấp / Vừa / Cao) nên chỉ gửi model.
   const runTask = (key: StudioTaskKey, label: string, modelId?: string, options: StudioOptions = {}) => {
@@ -338,6 +340,7 @@ export default function StudioPanel({
                 try {
                   const n = await api.createNote(notebookId, { title: t("Ghi chú mới"), content: "" });
                   await refresh();
+                  setQuery("");
                   setOpenId(n.id);
                 } catch (e) {
                   toast((e as Error).message, "error");
@@ -347,11 +350,10 @@ export default function StudioPanel({
               <Plus className="size-3.5 text-accent-text" /> {t("Thêm ghi chú")}
             </Button>
           </div>
-          {!!notes.data?.length && (
+          {(!!notes.data?.length || !!query) && (
             <label className="relative mb-2 block">
               <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
               <input
-                type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Escape" && (setQuery(""), e.currentTarget.blur())}
@@ -370,6 +372,11 @@ export default function StudioPanel({
                 </button>
               )}
             </label>
+          )}
+          {filtering && shownNotes.length > 0 && (
+            <p className="mb-1.5 px-0.5 text-[10.5px] text-fg-3" role="status">
+              {t("Đang hiện {shown}/{n} ghi chú", { shown: shownNotes.length, n: noteIndex.length })}
+            </p>
           )}
           {notes.isPending ? (
             <div className="flex justify-center py-6 text-fg-3" role="status" aria-label={t("Đang tải ghi chú")}>

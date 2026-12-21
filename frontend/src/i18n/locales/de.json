@@ -1190,6 +1190,10 @@
  "Đang dùng · đã đọc xong": "In Nutzung · vollständig gelesen",
  "Đang gỡ": "Wird entfernt",
  "Đang gửi…": "Wird gesendet…",
+ "Đang hiện {shown}/{n} ghi chú": {
+  "one": "{shown}/{n} Notiz angezeigt",
+  "other": "{shown}/{n} Notizen angezeigt"
+ },
  "Đang hỏi nhà cung cấp…": "Anbieter wird abgefragt…",
  "Đang khoá": "Gesperrt",
  "Đang kiểm tra…": "Wird geprüft…",

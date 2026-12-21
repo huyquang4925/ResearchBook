@@ -1196,6 +1196,10 @@
  "Đang dùng · đã đọc xong": "En uso · lectura completa",
  "Đang gỡ": "Desinstalando",
  "Đang gửi…": "Enviando…",
+ "Đang hiện {shown}/{n} ghi chú": {
+  "one": "Mostrando {shown}/{n} nota",
+  "other": "Mostrando {shown}/{n} notas"
+ },
  "Đang hỏi nhà cung cấp…": "Consultando al proveedor…",
  "Đang khoá": "Bloqueado",
  "Đang kiểm tra…": "Comprobando…",

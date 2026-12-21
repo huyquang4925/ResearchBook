@@ -1190,6 +1190,10 @@
  "Đang dùng · đã đọc xong": "In use · fully read",
  "Đang gỡ": "Removing",
  "Đang gửi…": "Sending…",
+ "Đang hiện {shown}/{n} ghi chú": {
+  "one": "Showing {shown}/{n} note",
+  "other": "Showing {shown}/{n} notes"
+ },
  "Đang hỏi nhà cung cấp…": "Asking the provider…",
  "Đang khoá": "Locked",
  "Đang kiểm tra…": "Checking…",

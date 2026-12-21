@@ -14,7 +14,6 @@ RELEASES: list[dict] = [
         "version": "1.9.10",
         "title": N_("Tiếng Đức, nhiều cuộc trò chuyện, mẫu prompt và nguồn YouTube"),
         "items": [
-            N_("Tìm ghi chú trong Studio theo tiêu đề hoặc nội dung, không cần gõ dấu tiếng Việt."),
             N_("Thêm tiếng Đức (Deutsch) cho giao diện, câu trả lời và cửa sổ lệnh: trò chuyện, câu hỏi gợi ý, Studio, "
                "tóm tắt âm thanh và tìm theo từ khoá trong tài liệu tiếng Đức, kể cả hỏi theo chương (\"Kapitel 3\")."),
             N_("Thêm nguồn sách EPUB, trang HTML đã lưu về máy và tài liệu OpenDocument của LibreOffice (.odt, .ods, "
