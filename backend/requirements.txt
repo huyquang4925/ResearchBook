@@ -2,7 +2,7 @@
 # NOTE: keep this file ASCII-only - pip on Windows reads it with the system
 # code page (cp1252), so Vietnamese characters here would break installation.
 # start.bat reinstalls automatically whenever this file changes.
-fastapi>=0.115,<1.0
+fastapi>=0.168.3,<1.0
 uvicorn>=0.32,<1.0
 pydantic>=2.9,<3.0
 python-dotenv>=1.0,<2.0
