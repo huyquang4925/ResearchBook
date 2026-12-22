@@ -262,7 +262,7 @@ Open `http://127.0.0.1:8000`. Everything (notebooks, notes, API keys, backups, o
 
 FastAPI + Uvicorn · SQLite (WAL, FTS5) · React 19 + Vite + TypeScript + Tailwind · ONNX Runtime (multilingual-e5-small, BGE-M3, Granite 97M, BGE Reranker v2 M3) · httpx (no vendor SDKs) · Node.js CLI and MCP server (no dependencies).
 
-Developer docs (run from source, configuration, security, tests, releases): [docs/development.md](https://github.com/researchbook-team/ResearchBook/blob/main/docs/development.md) · translations: [docs/i18n.md](https://github.com/researchbook-team/ResearchBook/blob/main/docs/i18n.md).
+Developer docs (run from source, configuration, security, tests, releases): [docs/development.md](https://github.com/researchbook-team/ResearchBook/blob/main/docs/development.md) (Vietnamese) · [English developer guide](./docs/development.en.md) · translations: [docs/i18n.md](https://github.com/researchbook-team/ResearchBook/blob/main/docs/i18n.md).
 
 ---
 

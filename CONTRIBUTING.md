@@ -31,7 +31,7 @@ Run the app from source (first run creates `backend/.venv`, installs dependencie
 
 The app opens at http://127.0.0.1:8000. Add an API key for any one provider in **Settings**.
 
-The full technical guide (architecture, configuration, API) is in [docs/development.md](docs/development.md) (Vietnamese).
+The full technical guide (architecture, configuration, API) is in [docs/development.md](docs/development.md) (Vietnamese); [docs/development.en.md](docs/development.en.md) contains the English translation of the developer section.
 
 ## Running the checks
 
