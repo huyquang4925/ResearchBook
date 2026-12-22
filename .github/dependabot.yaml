@@ -6,9 +6,20 @@ updates:
   - package-ecosystem: npm
     directory: /frontend
     schedule: {interval: weekly}
+    groups:
+      frontend:
+        patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: pip
     directory: /backend
     schedule: {interval: weekly}
+    versioning-strategy: increase-if-necessary
+    groups:
+      backend:
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly}
+    groups:
+      actions:
+        patterns: ["*"]
