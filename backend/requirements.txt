@@ -3,7 +3,7 @@
 # code page (cp1252), so Vietnamese characters here would break installation.
 # start.bat reinstalls automatically whenever this file changes.
 fastapi>=0.115,<1.0
-uvicorn>=0.32,<1.0
+uvicorn>=0.58.0,<1.0
 pydantic>=2.9,<3.0
 python-dotenv>=1.0,<2.0
 python-multipart>=0.0.18      # file uploads (multipart/form-data)
