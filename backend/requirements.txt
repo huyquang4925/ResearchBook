@@ -9,7 +9,7 @@ python-dotenv>=1.0,<2.0
 python-multipart>=0.0.18      # file uploads (multipart/form-data)
 
 # --- Source text extraction (all lightweight, no torch/ML) ---
-pypdf[crypto]>=5.0,<8.0       # PDF, pure Python; [crypto] opens AES-encrypted PDFs with empty password
+pypdf[crypto]>=7.4.2,<8.0       # PDF, pure Python; [crypto] opens AES-encrypted PDFs with empty password
 python-docx>=1.1,<2.0         # DOCX (also brings lxml, used for PPTX/XLSX)
 lxml>=5.0,<7.0                # PPTX / XLSX text (already a python-docx dependency)
 trafilatura>=2.0,<3.0         # main content of web pages (drops menus/ads/footers)
