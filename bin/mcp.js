@@ -1808,7 +1808,7 @@ async function handle(msg) {
             name: "researchbook",
             title: "ResearchBook",
             version: PKG.version,
-            websiteUrl: "https://github.com/researchbook-team/ResearchBook",
+            websiteUrl: "https://huyrsbook.dev/",
           },
           instructions: INSTRUCTIONS,
         };
