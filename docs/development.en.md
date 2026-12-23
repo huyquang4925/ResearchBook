@@ -1,6 +1,41 @@
 # ResearchBook – developer guide
 
-This guide translates section 8 of the [full Vietnamese developer documentation](development.md). For setup, configuration, and troubleshooting, see the full reference.
+This guide translates the "Notebook and sources" subsection of section 2 and section 8 of the [full Vietnamese developer documentation](development.md). For the remaining sections, see the full reference.
+
+## 2. Usage
+
+### Notebook and sources
+
+- The home page shows notebooks as cards. The "⋮" menu on each card: rename, change icon, **set password** (only when the notebook has no password yet; once set, the notebook locks immediately), delete. Changing or removing the password must be done inside the notebook.
+- **Create notebook**: click "Create notebook" to open a dialog with **Name**, **Icon**, **Description** and **Password**. All fields are optional; leave them all blank and the notebook is created as before (named automatically after the first source).
+- **Top of the Chat panel** (like NotebookLM): a bordered frame around the notebook icon (click to change it), the **notebook name** in large text and the creation date; below is the **description** (all in the font chosen in Customize → Font; write `**text**` for bold; a long description gets a "Show more" button). This section always sits at the top of the conversation, even after you have asked questions. Suggested questions appear after each AI reply. Edit the description with the "Edit description" / "Add description" button next to the date, or **Customize → Notebook description**. The description only appears inside the notebook, not on the home page.
+- Inside a notebook there are 3 columns: **Sources | Chat | Studio**. A window narrower than 1024px (or a phone) switches to 3 tabs.
+- **Add sources**: drag and drop files, paste text, or enter a web page address.
+
+  | Type | Notes |
+  |---|---|
+  | PDF | Keeps the original page numbers (including Roman-numbered pages). Password-protected PDFs report a clear error |
+  | Scanned PDF | No text layer → **AI reads the text (OCR)** using a model with `"vision": true`, 5 pages at a time, keeping the exact page numbers. Up to `OCR_MAX_PAGES` pages |
+  | Images `.png`, `.jpg`, `.webp` | Photos of documents, whiteboards… → AI reads the text. Up to `MAX_IMAGE_MB` |
+  | Word `.docx` | Keeps headings, lists and tables. Legacy `.doc` files are not supported (use "Save As" `.docx`) |
+  | PowerPoint `.pptx` | Text on slides, tables, presenter notes; each slide is a "page" for citations |
+  | Excel `.xlsx` | Each sheet becomes a section, each row a line; hidden sheets are skipped. Reads values only, not formulas or charts |
+  | OpenDocument `.odt` | Like Word (headings, lists, tables, bold / italic, footnotes); skips auto-generated tables of contents, comments and deleted content. Has page numbers when the file was saved from LibreOffice (soft page breaks) |
+  | OpenDocument `.ods` / `.odp` | Like Excel / PowerPoint (hidden sheets are skipped; each slide is a "page", with presenter notes) |
+  | EPUB `.epub` | Chapters in reading order (spine), chapter headings become sections; table of contents pages are skipped. DRM-protected books report an error |
+  | HTML `.html` / `.htm` | Pages saved locally or documents exported to HTML: reads the full structure, skipping menus / headers / footers; if there is a single `<main>` / `<article>`, only that part is used. Detects the encoding automatically |
+  | `.txt`, `.md` | Automatically detects encodings: UTF-8, UTF-16, Windows-1258… |
+  | Web page | Extracts the main content, skips menus/ads; links to PDF files work too |
+  | Paste text | Up to 2 million characters |
+
+- Sources are processed in the background (status *Processing* → *Ready* or *Error* with a reason). Failed sources can be reprocessed with "Reprocess" from the menu.
+- The checkbox next to each source determines whether that source is used for chat and Studio.
+- Click a source to view its full text.
+
+- **Pin notebook**: click the pin icon on the card / row (or the ⋮ menu → **Pin to top**). Pinned notebooks appear at the top in a **Pinned** group; locked notebooks can be pinned too.
+- **Source folders** (notebooks with many documents): the folder button above the source list → **New folder**, switch between **View by folder** and **List view**. Folders can be collapsed / expanded, show a source count and have a **turn the whole folder on / off** checkbox; a folder's ⋮ menu: rename, move up / down, delete (sources are not deleted). **Drag and drop** sources onto another folder (hold Ctrl to copy, without removing them from the old folder) or use a source's ⋮ → **Folders** to tick: **a source can be in several folders**. Sources not yet filed are under **Unfiled**. There is a **Search sources** box (no need to type accents) and **sort** (order added, newest, name, type). Folders are included when exporting / importing a notebook.
+- **Drag and drop files** from your computer anywhere in the notebook to add sources (no need to open a dialog).
+- **Keyboard shortcuts** (press `?` to view them): `N` / `Alt+N` create a notebook; `/` search notebooks / search sources; `A` / `Alt+A` add sources; `C` / `Alt+C` jump to the question box; `[` `]` hide / show the Sources / Studio columns; `Alt+H` back to the list; `Ctrl+,` open Settings. Single-letter shortcuts only work when you are not typing in an input box. `Ctrl+N` is usually captured by the browser to open a new window, so use `N` or `Alt+N`.
 
 ## 8. For developers
 
