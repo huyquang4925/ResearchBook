@@ -56,10 +56,12 @@ def notebook(client):
 
 def wait_for_source(client, source_id: str, timeout: float = 20) -> dict:
     """Chờ nguồn xử lý xong (ready/error) và trả về thông tin nguồn."""
+    from app.services import ingestion
+
     deadline = time.time() + timeout
     while time.time() < deadline:
         src = client.get(f"/api/sources/{source_id}").json()
-        if src["status"] in ("ready", "error"):
+        if src["status"] in ("ready", "error") and not ingestion.is_active(source_id):
             return src
         time.sleep(0.05)
     raise AssertionError(f"Nguồn {source_id} không xử lý xong sau {timeout}s: {src}")
