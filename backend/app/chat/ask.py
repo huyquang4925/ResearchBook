@@ -244,7 +244,9 @@ async def run_ask(req: AskRequest) -> AsyncIterator[str]:
         queries = parse_queries(raw, req.question)
         yield sse("plan", {"queries": queries})
 
-        budget_tokens = min(MAX_SOURCE_TOKENS, max(2_000, int(req.model.context_window * 0.5)))
+        # Model tự thêm có thể không ghi context / trần đầu ra: dùng mức mặc định, như chat thường.
+        window = req.model.context_window
+        budget_tokens = min(MAX_SOURCE_TOKENS, max(2_000, int(window * 0.5))) if window else MAX_SOURCE_TOKENS
         sources, searched, locked = await anyio.to_thread.run_sync(lambda: _gather(queries, budget_tokens))
         yield sse("sources", {"notebooks_searched": searched, "locked_skipped": locked,
                               "sources": [s.as_dict() for s in sources]})
@@ -252,9 +254,10 @@ async def run_ask(req: AskRequest) -> AsyncIterator[str]:
             yield sse("done", {"status": "no_sources"})
             return
 
+        max_output = req.model.max_output_tokens
         stream = req.provider.stream_chat([ChatMessage("user", answer_turn(req.question, sources))], ANSWER_SYSTEM,
                                           req.model, req.reasoning_level,
-                                          max_output_tokens=min(MAX_OUTPUT_TOKENS, req.model.max_output_tokens))
+                                          max_output_tokens=min(MAX_OUTPUT_TOKENS, max_output) if max_output else None)
         answer: list[str] = []
         finish_reason = "stop"
         async for event in stream:

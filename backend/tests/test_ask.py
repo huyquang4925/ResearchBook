@@ -142,3 +142,25 @@ def test_map_ask_citations_ignores_value_ranges():
                     page_label=None, heading=None, char_start=0, char_end=3, content="abc", tokens=1)
     cites, invalid = map_ask_citations("Tuổi trong khoảng [18, 60] theo [1].", [src])
     assert [c["n"] for c in cites] == [1] and invalid == []
+
+
+def test_ask_works_when_model_has_no_context_or_output_limit(client, tmp_path):
+    """Model tự thêm có thể để trống context_window và max_output_tokens: vẫn trả lời, như chat thường."""
+    models = tmp_path / "models.json"
+    models.write_text(json.dumps({"models": [{"provider": "fake", "model": "fake-1", "label": "Fake 1"}]}),
+                      encoding="utf-8")
+    provider = ScriptedProvider([_tokens("nước sôi"), _tokens("Nước sôi ở 100 độ C [1].")])
+    registry = ModelRegistry({"fake": provider}, models)
+    model, _ = registry.resolve("fake:fake-1")
+    assert model.context_window is None and model.max_output_tokens is None
+    app.dependency_overrides[get_registry] = lambda: registry
+    a, _ = _notebook(client, "Vật lý", "Nước sôi ở 100 độ C tại áp suất tiêu chuẩn.")
+    try:
+        _, events = _ask(client, question="Nước sôi ở bao nhiêu độ?")
+        data = dict(events)
+        assert "error" not in data
+        assert data["done"]["status"] == "done"
+        assert [c["n"] for c in data["citations"]["citations"]] == [1]
+    finally:
+        client.delete(f"/api/notebooks/{a}")
+        app.dependency_overrides.pop(get_registry, None)
