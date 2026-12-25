@@ -10,6 +10,7 @@ from conftest import FIXTURES, wait_for_source
 from test_chat import FakeProvider, chat  # noqa: F401
 
 from app.chat.citation_check import label_for, page_range_label, refresh_citations
+from app.chat.citations import QUOTE_CHARS, make_quote
 from app.db import connect
 from app.ingest.pdf import extract_pdf
 from app.main import app
@@ -172,3 +173,19 @@ def test_refresh_citations_passthrough():
         assert refresh_citations(conn, []) == []
     finally:
         conn.close()
+
+
+def test_make_quote_keeps_text_written_without_spaces():
+    """Chữ viết liền (Trung, Nhật, Thái) chỉ có khoảng trắng ở đầu: không cắt về tận chỗ đó."""
+    for text in ("第一章 " + "研究方法与数据来源说明" * 40, "第1章 " + "研究の方法とデータについて" * 40,
+                 "บทที่1 " + "วิธีการวิจัยและแหล่งข้อมูล" * 40):
+        assert make_quote(text) == text[:QUOTE_CHARS] + "…"
+
+
+def test_make_quote_still_cuts_between_words():
+    for text in ("Phương pháp nghiên cứu và nguồn dữ liệu " * 20, "Research methods and data sources " * 20):
+        text = text.strip()
+        quote = make_quote(text)
+        assert quote == text[:QUOTE_CHARS].rsplit(" ", 1)[0] + "…"
+        assert text[len(quote) - 1] == " "  # không cắt giữa từ
+    assert make_quote("Câu  ngắn\nhai dòng.") == "Câu ngắn hai dòng."

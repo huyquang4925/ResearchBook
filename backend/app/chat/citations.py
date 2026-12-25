@@ -57,8 +57,9 @@ def make_quote(content: str, limit: int = QUOTE_CHARS) -> str:
     text = " ".join(content.split())
     if len(text) <= limit:
         return text
-    cut = text[:limit].rsplit(" ", 1)[0]
-    return cut + "…"
+    # Cắt ở khoảng trắng cuối nếu nó gần giới hạn; chữ viết liền (Trung, Nhật, Thái) thì cắt ngay tại giới hạn.
+    space = text.rfind(" ", 0, limit)
+    return text[:space if space >= limit * 0.8 else limit] + "…"
 
 
 def citation_dict(ref: SourceRef, labels: Sequence[str] | None = None) -> dict:
