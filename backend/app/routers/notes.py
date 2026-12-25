@@ -21,6 +21,7 @@ from ..chat.citation_check import refresh_citations
 from ..db import get_db, new_id, now_iso
 from ..i18n import tr
 from ..schemas import Note, NoteCreate, NoteUpdate
+from ..services.textcut import cut_text
 from ..studio.export import ascii_filename, export_lang, note_to_markdown, note_to_text, safe_filename
 
 router = APIRouter(tags=["notes"])
@@ -62,7 +63,7 @@ def title_from_text(text: str, fallback: str | None = None, limit: int = 80) -> 
         t = " ".join(_MD.sub(" ", _CITE.sub("", line)).split()).strip(" -:.")
         if len(t) >= 3:
             if len(t) > limit:
-                t = t[:limit].rsplit(" ", 1)[0] + "…"
+                t = cut_text(t, limit) + "…"
             return t
     return fallback or tr("Ghi chú mới")
 

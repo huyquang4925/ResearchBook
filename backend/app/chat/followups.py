@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import re
 
+from ..services.textcut import cut_text
+
 OPEN = "<followups>"
 CLOSE = "</followups>"
 MAX_SUGGESTIONS = 3
@@ -81,7 +83,7 @@ def parse_questions(block: str) -> list[str]:
         if len(q) < (3 if _HAN.search(q) else 4) or q.startswith("<"):
             continue
         if len(q) > MAX_CHARS:
-            q = q[:MAX_CHARS].rsplit(" ", 1)[0] + "…"
+            q = cut_text(q, MAX_CHARS) + "…"
         if q not in out:
             out.append(q)
         if len(out) >= MAX_SUGGESTIONS:

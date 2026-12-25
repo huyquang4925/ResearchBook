@@ -22,6 +22,7 @@ import threading
 from ..db import connect, now_iso
 from .langdetect import LANGS, PROMPT_NAMES, notebook_answer_lang
 from .quick_ai import complete, pick_low_cost_model
+from .textcut import cut_text
 
 log = logging.getLogger("researchbook.autotitle")
 
@@ -57,7 +58,7 @@ def _clean_generated_title(raw: str) -> str | None:
     if len(line) < 2 or line.lower() == UNTITLED_NOTEBOOK.lower():
         return None
     if len(line) > MAX_TITLE_LEN:
-        line = line[:MAX_TITLE_LEN].rsplit(" ", 1)[0].rstrip(",;:-–")
+        line = cut_text(line, MAX_TITLE_LEN).rstrip(",;:-–")
     return line or None
 
 

@@ -8,6 +8,7 @@ from collections.abc import Iterator, Sequence
 from markdown_it import MarkdownIt
 from markdown_it.rules_inline import StateInline, backtick
 
+from ..services.textcut import cut_text
 from .citation_check import page_range_label
 from .prompts import SourceRef
 
@@ -94,8 +95,7 @@ def make_quote(content: str, limit: int = QUOTE_CHARS) -> str:
     if len(text) <= limit:
         return text
     # Cắt ở khoảng trắng cuối nếu nó gần giới hạn; chữ viết liền (Trung, Nhật, Thái) thì cắt ngay tại giới hạn.
-    space = text.rfind(" ", 0, limit)
-    return text[:space if space >= limit * 0.8 else limit] + "…"
+    return cut_text(text, limit, near=0.8) + "…"
 
 
 def citation_dict(ref: SourceRef, labels: Sequence[str] | None = None) -> dict:

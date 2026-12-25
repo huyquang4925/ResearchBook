@@ -16,6 +16,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ..services.langdetect import detect
+from ..services.textcut import cut_text
 from .mdblocks import display_width, parse_blocks, plain, strip_title
 
 LANGS = ("vi", "en", "fr", "zh", "es", "de")
@@ -190,7 +191,7 @@ def note_to_markdown(note: dict, notebook_title: str | None = None, lang: str | 
             page = words["page"].format(page=c["page_label"]) if c.get("page_label") else ""
             quote = " ".join(str(c.get("quote", "")).split())
             if len(quote) > 200:
-                quote = quote[:200].rsplit(" ", 1)[0] + "…"
+                quote = cut_text(quote, 200) + "…"
             lines.append(f"[{c['n']}] **{c.get('source_title', '?')}**{page} — “{quote}”")
             lines.append("")
     lines.append(words["footer"])
@@ -227,7 +228,7 @@ def export_doc(note: dict, notebook_title: str | None = None, lang: str | None =
         page = words["page"].format(page=c["page_label"]) if c.get("page_label") else ""
         quote = " ".join(str(c.get("quote", "")).split())
         if len(quote) > 200:
-            quote = quote[:200].rsplit(" ", 1)[0] + "…"
+            quote = cut_text(quote, 200) + "…"
         sources.append((c["n"], str(c.get("source_title") or "?"), page, quote))
     return ExportDoc(lang=lang, title=title or note.get("title") or "", meta=" · ".join(meta), body=body,
                      sources_label=words["sources"], sources=sources, footer=words["footer"].strip("_"))

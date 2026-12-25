@@ -50,6 +50,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from xml.sax.saxutils import escape
 
+from ..services.textcut import cut_text
 from .deck_design import Theme, luminance
 from .deck_design import resolve as resolve_theme
 from .export import CHROME, LANGS, LOCALES, PAGES, export_lang
@@ -407,7 +408,7 @@ def _fit_title(text: str, sizes: tuple[int, ...], width_in: float, height_in: fl
     """(tiêu đề, cỡ chữ) vừa khung: giảm cỡ, vẫn không vừa thì cắt bớt + "…"."""
     text = " ".join(text.split())
     if len(text) > MAX_TITLE_CHARS:
-        text = text[:MAX_TITLE_CHARS].rsplit(" ", 1)[0] + "…"
+        text = cut_text(text, MAX_TITLE_CHARS) + "…"
     width_pt, height_pt = width_in * 72, height_in * 72
     factor = FONT_WIDTH.get(font, 1.0)
     for size in sizes:
@@ -416,7 +417,7 @@ def _fit_title(text: str, sizes: tuple[int, ...], width_in: float, height_in: fl
             return text, size
     size = sizes[-1]
     while len(text) > 10 and count_lines(_plain(text), size, width_pt, bold, factor) > max_lines:
-        text = text[:int(len(text) * 0.9)].rsplit(" ", 1)[0].rstrip(" ,.;:") + "…"
+        text = cut_text(text, int(len(text) * 0.9)).rstrip(" ,.;:") + "…"
     return text, size
 
 

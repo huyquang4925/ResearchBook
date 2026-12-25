@@ -34,6 +34,7 @@ from ..schemas import (
     UrlSourceCreate,
 )
 from ..services import ingestion
+from ..services.textcut import cut_text
 
 router = APIRouter(tags=["sources"])
 
@@ -323,7 +324,7 @@ def create_text_source(
 def _auto_title(text: str) -> str:
     first_line = text.strip().split("\n", 1)[0].lstrip("#").strip()
     if len(first_line) > 80:
-        first_line = first_line[:80].rsplit(" ", 1)[0] + "…"
+        first_line = cut_text(first_line, 80) + "…"
     return first_line or tr("Văn bản đã dán")
 
 
