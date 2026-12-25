@@ -502,6 +502,13 @@ def test_url_extracts_main_content(client, notebook, web):
     assert "0123 456 789" not in text
 
 
+def test_same_page_text_does_not_depend_on_earlier_pages():
+    """Đoạn lặp ở nhiều trang (điều khoản, lời giới thiệu) không được mất dần theo số trang đã đọc."""
+    texts = [url_mod.extract_html(ARTICLE).text for _ in range(5)]
+    assert "Kế hoạch Navarre" in texts[0]
+    assert texts == [texts[0]] * 5
+
+
 def test_url_redirect_and_pdf(client, notebook, web):
     src = wait_for_source(client, add_url(client, notebook["id"], f"{web}/chuyen").json()["id"])
     assert src["status"] == "ready", src["error"]

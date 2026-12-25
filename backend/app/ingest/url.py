@@ -243,7 +243,7 @@ def extract_html(html: str | bytes, url: str | None = None) -> ExtractedDoc:
         include_tables=True,
         include_links=False,
         include_images=False,
-        deduplicate=True,
+        # Không bật deduplicate: bộ nhớ của nó dùng chung cho cả tiến trình, đoạn lặp ở nhiều trang sẽ bị xoá.
     )
     text = trafilatura.extract(html, **options)
     if not text or not has_meaningful_text(text, 50):
