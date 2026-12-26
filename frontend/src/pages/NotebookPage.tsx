@@ -200,6 +200,8 @@ function writeBoolPref(key: string, val: boolean): void {
 
 export default function NotebookPage() {
   const { id = "" } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const chunkId = searchParams.get("chunk");
   const qc = useQueryClient();
   const notebook = useNotebook(id);
   // Notebook đang khoá: chưa tải nguồn (máy chủ cũng chặn) cho tới khi nhập đúng mật khẩu.
@@ -209,6 +211,42 @@ export default function NotebookPage() {
   const [tab, setTab] = useState<Tab>("chat");
   const [viewing, setViewing] = useState<string | null>(null);
   const [highlight, setHighlight] = useState<Highlight | null>(null);
+
+  const handleCiteOrChunk = useCallback(
+    (c: { chunk_id: string; source_id: string; quote?: string; page?: number; start_char?: number; end_char?: number }) => {
+      const list = sources.data;
+      if (!list) return;
+      const src = list.find((s) => s.id === c.source_id);
+      if (!src) return;
+      setViewing(c.chunk_id);
+      setHighlight(c.quote ? { quote: c.quote, page: c.page, startChar: c.start_char, endChar: c.end_char } : null);
+      setTab("sources");
+    },
+    [sources.data]
+  );
+
+  const loadedChunkRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!chunkId || !sources.data || loadedChunkRef.current === chunkId) return;
+    loadedChunkRef.current = chunkId;
+    api
+      .chunk(chunkId)
+      .then((chunk) => {
+        handleCiteOrChunk({
+          chunk_id: chunk.id,
+          source_id: chunk.source_id,
+          quote: chunk.text,
+        });
+        setSearchParams((prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete("chunk");
+          return next;
+        }, { replace: true });
+      })
+      .catch(() => {
+        toast.error(t("Không tìm thấy đoạn trích"));
+      });
+  }, [chunkId, sources.data, handleCiteOrChunk, setSearchParams]);
   const [studioCollapsed, setStudioCollapsed] = useState(() => readBoolPref(STUDIO_PREF_KEY));
   const [sourcesCollapsed, setSourcesCollapsed] = useState(() => readBoolPref(SOURCES_PREF_KEY));
   const [sourcesWidth, setSourcesWidth] = useState<number | null>(() => readWidthPref());
