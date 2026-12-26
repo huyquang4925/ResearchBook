@@ -61,7 +61,7 @@ UI text is written in Vietnamese and the Vietnamese sentence itself is the trans
 4. Describe what changed and why; link the issue (`Fixes #123`).
 5. A maintainer reviews every PR. CI must be green before merging.
 
-User-facing changes should also get a short entry at the top of `backend/app/changelog.py` (shown in the app's "What's new").
+For user-facing changes, suggest one short "What's new" line in the PR description. Please don't edit `backend/app/changelog.py`: its newest entry belongs to a version that is already published, so maintainers add the line and its translations with the next release.
 
 ## Code of Conduct
 

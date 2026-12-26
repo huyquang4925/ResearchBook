@@ -564,8 +564,6 @@
  "Sổ tay có tài liệu {lang}: cài bộ đọc hiểu Nâng cao ở Cài đặt → Bộ cài để AI hiểu tốt hơn.": "This notebook has documents in {lang}: install the Advanced understanding engine in Settings → Add-ons so the AI understands them better.",
  "Sửa lỗi và tối ưu trải nghiệm người dùng": "Bug fixes and user experience improvements",
  "Sửa một số lỗi khi trò chuyện, thêm nguồn và tìm kiếm.": "Fixed several issues when chatting, adding sources and searching.",
- "Sửa lỗi nhấn phím cách khi đổi tên thư mục nguồn làm thư mục đóng hoặc mở.": "Fixed the Space key toggling source folders while renaming them.",
- "Sửa lỗi kéo đổi độ rộng cột bị kẹt khi thao tác bị gián đoạn.": "Fixed column resizing getting stuck when a drag is interrupted.",
  "Sửa một số lỗi và tối ưu hóa trải nghiệm người dùng.": "Fixed some bugs and improved the user experience.",
  "Tab Cài đặt → Bộ cài: tải thêm thành phần khi cần, giữ bản cài gốc nhẹ.": "Settings → Add-ons tab: download extra components when you need them, keeping the base install light.",
  "Thiết bị khác": "Other device",

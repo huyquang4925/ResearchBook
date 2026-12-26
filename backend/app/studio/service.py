@@ -214,15 +214,18 @@ async def _call(req: StudioRequest, messages: list[ChatMessage], usage: _Usage, 
     return "".join(out).strip()
 
 
-_FENCED = re.compile(r"^```[\w-]*[ \t]*\n(.*)\n```[ \t]*$", re.S)
+_FENCED = re.compile(r"^```(?P<language>[\w-]*)[ \t]*\n(?P<body>.*)\n```[ \t]*$", re.S)
 
-def unwrap_fence(content: str) -> str:
+def unwrap_fence(content: str, *, markdown_only: bool = False) -> str:
     """Model đôi khi bọc CẢ kết quả trong một khối mã (```markdown ... ```): bỏ lớp bọc để giao diện và bản xuất
-    (.pptx, .docx) đọc đúng định dạng. Khối mã nằm GIỮA bài thì giữ nguyên."""
+    (.pptx, .docx) đọc đúng định dạng. Khối mã nằm GIỮA bài thì giữ nguyên.
+    Với mẫu prompt, markdown_only giữ nguyên khối mã có ngôn ngữ lập trình."""
     m = _FENCED.match(content.strip())
-    if m and "\n```" not in m.group(1):
-        return m.group(1).strip()
-    return content
+    if not m or "\n```" in m.group("body"):
+        return content
+    if markdown_only and m.group("language").lower() not in ("", "md", "markdown"):
+        return content
+    return m.group("body").strip()
 
 
 def _source_turn(refs: Sequence[SourceRef], labels: dict[str, list[str]], instructions: str) -> str:
@@ -319,8 +322,7 @@ async def run_studio(req: StudioRequest) -> AsyncIterator[str]:
             else:
                 notes = await _map_parts(req, parts, labels, usage, emit)
                 content = await _reduce(req, notes, usage, emit, budget, stream_token)
-            if req.task.key in ("report", "presentation"):
-                content = unwrap_fence(content)
+            content = unwrap_fence(content, markdown_only=req.task.key == "custom")
 
             citations, invalid = map_citations(content, refs, labels)
             meta = {
