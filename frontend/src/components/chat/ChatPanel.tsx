@@ -59,6 +59,23 @@ interface Props {
   sourcesOpen?: boolean;
 }
 
+function readChatDraft(key: string): string {
+  try {
+    return localStorage.getItem(key) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function writeChatDraft(key: string, value: string): void {
+  try {
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
+  } catch {
+    /* trình duyệt chặn lưu trữ */
+  }
+}
+
 export default function ChatPanel({ notebook, notebookId, onCite, onOpenSources, sourcesOpen }: Props) {
   const qc = useQueryClient();
   const sessions = useChatSessions(notebookId);
@@ -76,7 +93,18 @@ export default function ChatPanel({ notebook, notebookId, onCite, onOpenSources,
   const ai = useAISelection(notebookId, "chat");
   const gate = useSourceGate(notebookId);
   const settingsFrom = useSettingsFrom();
-  const [input, setInput] = useState("");
+  const draftKey = `rb-chat-draft:${notebookId}:${activeSession ?? "new"}`;
+  const [input, setInput] = useState(() => readChatDraft(draftKey));
+  const lastDraftKeyRef = useRef(draftKey);
+  useEffect(() => {
+    if (lastDraftKeyRef.current !== draftKey) {
+      lastDraftKeyRef.current = draftKey;
+      setInput(readChatDraft(draftKey));
+    }
+  }, [draftKey]);
+  useEffect(() => {
+    if (lastDraftKeyRef.current === draftKey) writeChatDraft(draftKey, input);
+  }, [draftKey, input]);
   const { live, send, stop, busy } = useChatStream(
     notebookId,
     setPickedSession,
@@ -171,6 +199,7 @@ export default function ChatPanel({ notebook, notebookId, onCite, onOpenSources,
     if (!input.trim() || blocked || !ai.model) return;
     const q = input;
     setInput("");
+    writeChatDraft(draftKey, "");
     void ask(q);
   };
 
