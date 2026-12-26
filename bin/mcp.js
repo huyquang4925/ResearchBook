@@ -2025,22 +2025,76 @@ function installJson(target, entry, t) {
   return old ? "updated" : "added";
 }
 
+const TOML_HEADER = /^\s*\[\s*(?:mcp_servers|"mcp_servers"|'mcp_servers')\s*\.\s*(?:researchbook|"researchbook"|'researchbook')\s*\]\s*(#.*)?$/;
+const TOML_MANAGED = /^\s*["']?(command|args|tool_timeout_sec)["']?\s*=/;
+
+function tomlEntryEnd(lines, start) {
+  if (/^\s*#/.test(lines[start]) || !lines[start].includes("=")) return start + 1;
+  let depth = 0;
+  let quote = "";
+  for (let i = start; i < lines.length; i += 1) {
+    const line = lines[i];
+    for (let j = i === start ? line.indexOf("=") + 1 : 0; j < line.length; j += 1) {
+      const ch = line[j];
+      if (quote) {
+        if (quote[0] === '"' && ch === "\\") j += 1;
+        else if (line.startsWith(quote, j)) {
+          j += quote.length - 1;
+          quote = "";
+        }
+      } else if (ch === "#") break;
+      else if (ch === '"' || ch === "'") {
+        quote = line.startsWith(ch.repeat(3), j) ? ch.repeat(3) : ch;
+        j += quote.length - 1;
+      } else if (ch === "[" || ch === "{") depth += 1;
+      else if (ch === "]" || ch === "}") depth -= 1;
+    }
+    if (quote.length === 1) quote = "";
+    if (depth <= 0 && !quote) return i + 1;
+  }
+  return start + 1;
+}
+
 function installToml(target, entry) {
   const hadFile = fs.existsSync(target.file);
   const raw = hadFile ? fs.readFileSync(target.file, "utf8").replace(/^\uFEFF/, "") : "";
-  const block = `[mcp_servers.researchbook]\ncommand = ${JSON.stringify(entry.command)}\nargs = ${JSON.stringify(entry.args)}\ntool_timeout_sec = 300\n`;
+  const managed = {
+    command: `command = ${JSON.stringify(entry.command)}`,
+    args: `args = ${JSON.stringify(entry.args)}`,
+    tool_timeout_sec: "tool_timeout_sec = 300",
+  };
+  const block = `[mcp_servers.researchbook]\n${managed.command}\n${managed.args}\n${managed.tool_timeout_sec}\n`;
   const lines = raw.split(/\r?\n/);
-  const start = lines.findIndex((l) => /^\s*\[\s*mcp_servers\s*\.\s*researchbook\s*\]\s*(#.*)?$/.test(l));
+  const start = lines.findIndex((l) => TOML_HEADER.test(l));
   let text;
   if (start === -1) {
     text = `${raw.replace(/\s*$/, "")}${raw.trim() ? "\n\n" : ""}${block}`;
   } else {
+    const seen = new Set();
+    let changed = false;
+    const nextBody = [];
     let end = start + 1;
-    while (end < lines.length && !/^\s*\[/.test(lines[end])) end += 1;
-    const current = `${lines.slice(start, end).join("\n").replace(/\s*$/, "")}\n`;
-    if (current === block) return "unchanged";
-    const keepTail = lines.slice(end).join("\n");
-    text = `${[...lines.slice(0, start), block.replace(/\n$/, "")].join("\n")}\n${keepTail ? `\n${keepTail}` : ""}`;
+    while (end < lines.length && !/^\s*\[/.test(lines[end])) {
+      const next = tomlEntryEnd(lines, end);
+      const old = lines.slice(end, next);
+      const key = (old[0].match(TOML_MANAGED) || [])[1];
+      if (key && !seen.has(key)) {
+        seen.add(key);
+        if (old.join("\n") !== managed[key]) changed = true;
+        nextBody.push(managed[key]);
+      } else nextBody.push(...old);
+      end = next;
+    }
+    const trailing = [];
+    while (nextBody.length && nextBody[nextBody.length - 1].trim() === "") trailing.unshift(nextBody.pop());
+    for (const key of Object.keys(managed)) {
+      if (!seen.has(key)) {
+        nextBody.push(managed[key]);
+        changed = true;
+      }
+    }
+    if (!changed) return "unchanged";
+    text = `${[...lines.slice(0, start + 1), ...nextBody, ...trailing, ...lines.slice(end)].join("\n")}`;
   }
   writeAtomic(target.file, text.endsWith("\n") ? text : `${text}\n`, hadFile);
   return start === -1 ? "added" : "updated";

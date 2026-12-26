@@ -240,23 +240,42 @@ export default function StudioPanel({
     onExpand?.(false);
   };
 
+  const templatesDialog = dialog === "templates" && (
+    <TemplatesDialog
+      notebookId={notebookId}
+      source={templateSource}
+      onClose={() => {
+        setDialog(null);
+        setTemplateSource(null);
+      }}
+      onRun={(task, label, options) => {
+        if (opened) closeNote();
+        runTask(task, label, undefined, options);
+      }}
+    />
+  );
+
   if (opened) {
     return (
-      <NoteEditor
-        key={opened.id}
-        note={opened}
-        onBack={closeNote}
-        onCite={onCite}
-        onCollapse={expanded ? undefined : onCollapse}
-        expanded={expanded}
-        onExpand={onExpand}
-        onSaved={refresh}
-        onDeleted={async () => {
-          closeNote();
-          await refresh();
-          await qc.invalidateQueries({ queryKey: keys.messages(notebookId) });
-        }}
-      />
+      <>
+        <NoteEditor
+          key={opened.id}
+          note={opened}
+          onBack={closeNote}
+          onCite={onCite}
+          onCollapse={expanded ? undefined : onCollapse}
+          expanded={expanded}
+          onExpand={onExpand}
+          onSaved={refresh}
+          onDeleted={async () => {
+            writeNoteDraft(opened.id, null);
+            closeNote();
+            await refresh();
+            await qc.invalidateQueries({ queryKey: keys.messages(notebookId) });
+          }}
+        />
+        {templatesDialog}
+      </>
     );
   }
 
@@ -348,17 +367,7 @@ export default function StudioPanel({
             )}
           </div>
 
-          {dialog === "templates" && (
-            <TemplatesDialog
-              notebookId={notebookId}
-              source={templateSource}
-              onClose={() => {
-                setDialog(null);
-                setTemplateSource(null);
-              }}
-              onRun={(task, label, options) => runTask(task, label, undefined, options)}
-            />
-          )}
+          {templatesDialog}
           {dialog === "audio" && (
             <AudioDialog
               notebookId={notebookId}
@@ -488,6 +497,32 @@ export default function StudioPanel({
   );
 }
 
+interface NoteDraft {
+  title: string;
+  content: string;
+}
+
+function readNoteDraft(noteId: string): NoteDraft | null {
+  try {
+    const raw = localStorage.getItem(`rb-note-draft:${noteId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<NoteDraft>;
+    if (typeof parsed.title !== "string" || typeof parsed.content !== "string") return null;
+    return { title: parsed.title, content: parsed.content };
+  } catch {
+    return null;
+  }
+}
+
+function writeNoteDraft(noteId: string, draft: NoteDraft | null): void {
+  try {
+    if (draft) localStorage.setItem(`rb-note-draft:${noteId}`, JSON.stringify(draft));
+    else localStorage.removeItem(`rb-note-draft:${noteId}`);
+  } catch {
+    /* trình duyệt chặn lưu trữ */
+  }
+}
+
 function NoteEditor({
   note,
   onBack,
@@ -507,17 +542,36 @@ function NoteEditor({
   expanded?: boolean;
   onExpand?: (v: boolean) => void;
 }) {
-  const [title, setTitle] = useState(note.title);
-  const [content, setContent] = useState(note.content);
-  const [editing, setEditing] = useState(note.kind === "manual" && !note.content);
+  const initialDraft = useMemo(() => readNoteDraft(note.id), [note.id]);
+  const [title, setTitle] = useState(initialDraft?.title ?? note.title);
+  const [content, setContent] = useState(initialDraft?.content ?? note.content);
+  const [editing, setEditing] = useState(
+    (note.kind === "manual" && !note.content) || Boolean(initialDraft && initialDraft.content !== note.content),
+  );
   const [saving, setSaving] = useState(false);
   const dirty = title !== note.title || content !== note.content;
+
+  useEffect(() => {
+    if (dirty) writeNoteDraft(note.id, { title, content });
+    else writeNoteDraft(note.id, null);
+  }, [note.id, title, content, dirty]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const save = async () => {
     if (!title.trim()) return toast(t("Tiêu đề không được để trống"), "error");
     setSaving(true);
     try {
       await api.updateNote(note.id, { title, content });
+      writeNoteDraft(note.id, null);
       onSaved();
       setEditing(false);
       toast(t("Đã lưu ghi chú"));
@@ -542,6 +596,7 @@ function NoteEditor({
                 danger: true,
               });
               if (!ok) return;
+              writeNoteDraft(note.id, null);
             }
             onBack();
           }}

@@ -192,6 +192,107 @@ try {
     fs.rmSync(path.join(fresh, "run.json"), { force: true });
   }
 
+  check("codex: cài lại giữ nguyên thiết lập thêm và không nhân đôi tiêu đề có ngoặc kép", () => {
+    const fakeUser = path.join(tmp, "codex-user");
+    const codexDir = path.join(fakeUser, ".codex");
+    const cfgPath = path.join(codexDir, "config.toml");
+    fs.mkdirSync(codexDir, { recursive: true });
+    fs.writeFileSync(
+      cfgPath,
+      [
+        "[mcp_servers.other]",
+        'command = "other"',
+        "",
+        '[mcp_servers."researchbook"]',
+        'command = "old-node"',
+        'args = ["old.js"]',
+        "tool_timeout_sec = 60",
+        "startup_timeout_sec = 45",
+        'env = { RESEARCHBOOK_MCP_READONLY = "1" }',
+        "",
+        "[features]",
+        "enabled = true",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    const runCodex = () =>
+      spawnSync(process.execPath, [CLI, "mcp", "install", "codex"], {
+        env: { ...process.env, HOME: fakeUser, USERPROFILE: fakeUser, RESEARCHBOOK_HOME: fresh, RSBOOK_LANG: "en" },
+        encoding: "utf8",
+      });
+    const first = runCodex();
+    assert.strictEqual(first.status, 0, `${first.stdout}${first.stderr}`);
+    const afterFirst = fs.readFileSync(cfgPath, "utf8");
+    assert.strictEqual((afterFirst.match(/\[mcp_servers\.(?:"researchbook"|'researchbook'|researchbook)\]/g) || []).length, 1);
+    assert.match(afterFirst, /\[mcp_servers\."researchbook"\]/);
+    assert.match(afterFirst, /startup_timeout_sec = 45/);
+    assert.match(afterFirst, /env = \{ RESEARCHBOOK_MCP_READONLY = "1" \}/);
+    assert.match(afterFirst, /tool_timeout_sec = 300/);
+    assert.match(afterFirst, /\[mcp_servers\.other\]/);
+    assert.match(afterFirst, /\[features\]\nenabled = true/);
+    assert.ok(!afterFirst.includes('"old-node"'));
+    const second = runCodex();
+    assert.strictEqual(second.status, 0, `${second.stdout}${second.stderr}`);
+    assert.strictEqual(fs.readFileSync(cfgPath, "utf8"), afterFirst);
+  });
+
+  check("codex: cập nhật đúng khi giá trị nằm trên nhiều dòng hoặc khoá có ngoặc kép", () => {
+    const home = path.join(tmp, "codex-multiline");
+    const file = path.join(home, ".codex", "config.toml");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const install = (lines) => {
+      fs.writeFileSync(file, lines.join("\n"), "utf8");
+      const r = spawnSync(process.execPath, [CLI, "mcp", "install", "codex"], {
+        env: { ...process.env, HOME: home, USERPROFILE: home, RESEARCHBOOK_HOME: fresh, RSBOOK_LANG: "en" },
+        encoding: "utf8",
+      });
+      assert.strictEqual(r.status, 0, `${r.stdout}${r.stderr}`);
+      return fs.readFileSync(file, "utf8").split("\n");
+    };
+    const managed = [
+      `command = ${JSON.stringify(process.execPath)}`,
+      `args = ${JSON.stringify([CLI, "mcp"])}`,
+    ];
+    assert.deepStrictEqual(
+      install([
+        "[mcp_servers.researchbook]", 'command = "old"', "args = [", '  "old.js", # ]', '  "mcp",', "]",
+        "enabled_tools = [", '  "search_notebook",', "]", 'note = """', "command = text", "[text]", '"""', "", "[features]", "x = true", "",
+      ]),
+      [
+        "[mcp_servers.researchbook]", ...managed,
+        "enabled_tools = [", '  "search_notebook",', "]", 'note = """', "command = text", "[text]", '"""', "tool_timeout_sec = 300", "", "[features]", "x = true", "",
+      ],
+    );
+    assert.deepStrictEqual(
+      install(['["mcp_servers"."researchbook"]', '"command" = "old"', "'args' = [\"x\"]", "startup_timeout_sec = 9", ""]),
+      ['["mcp_servers"."researchbook"]', ...managed, "startup_timeout_sec = 9", "tool_timeout_sec = 300", ""],
+    );
+  });
+
+  check("uv: chỉ chấp nhận uv >= 0.7.22 và phân biệt lỗi mạng", () => {
+    const vm = require("vm");
+    const src = fs.readFileSync(CLI, "utf8");
+    const start = src.indexOf("const MIN_UV_VERSION =");
+    const end = src.indexOf("async function ensureUv()");
+    assert.ok(start > 0 && end > start);
+    const ctx = { spawnSync, uvEnv: () => ({}) };
+    vm.runInNewContext(src.slice(start, end), ctx);
+    assert.deepStrictEqual(Array.from(ctx.parseUvVersion("uv 0.7.0 (abc123)")), [0, 7, 0]);
+    assert.deepStrictEqual(Array.from(ctx.parseUvVersion("uv 0.7.22")), [0, 7, 22]);
+    assert.strictEqual(ctx.parseUvVersion("not uv"), null);
+    assert.strictEqual(ctx.isUvVersionSupported(ctx.parseUvVersion("uv 0.7.0")), false);
+    assert.strictEqual(ctx.isUvVersionSupported(ctx.parseUvVersion("uv 0.7.21")), false);
+    assert.strictEqual(ctx.isUvVersionSupported(ctx.parseUvVersion("uv 0.7.22")), true);
+    assert.strictEqual(ctx.isUvVersionSupported(ctx.parseUvVersion("uv 0.8.0")), true);
+    assert.strictEqual(ctx.isUvVersionSupported(ctx.parseUvVersion("uv 1.0.0")), true);
+    assert.strictEqual(ctx.isUvVersionSupported(null), false);
+    assert.strictEqual(ctx.isNetworkError("error: unexpected argument '--no-bin' found"), false);
+    assert.strictEqual(ctx.isNetworkError("error: failed to download: connection timed out"), true);
+    assert.strictEqual(ctx.isNetworkError("dns error: ENOTFOUND github.com"), true);
+    assert.strictEqual(ctx.isNetworkError("error: No download found for request: cpython-3.12-linux-riscv64-gnu"), false);
+  });
+
   console.log(`\n${passed} kiểm tra đạt.`);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

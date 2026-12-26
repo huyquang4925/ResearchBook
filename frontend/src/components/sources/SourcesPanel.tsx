@@ -160,12 +160,32 @@ export default function SourcesPanel({
       .catch((e) => toast((e as Error).message, "error"))
       .finally(refresh);
   };
-  const setSourceFolders = async (sourceId: string, folderIds: string[]) => {
-    try {
-      applyFolders(await api.setSourceFolders(notebookId, sourceId, folderIds));
-    } catch (e) {
-      toast((e as Error).message, "error");
-    }
+  const folderQueueRef = useRef<Map<string, Promise<void>>>(new Map());
+  const setSourceFolders = (sourceId: string, folderIds: string[]) => {
+    const nextSet = new Set(folderIds);
+    qc.setQueryData<SourceFolder[]>(keys.folders(notebookId), (cur) =>
+      cur?.map((f) => {
+        const has = f.source_ids.includes(sourceId);
+        const want = nextSet.has(f.id);
+        if (has === want) return f;
+        return {
+          ...f,
+          source_ids: want ? [...f.source_ids, sourceId] : f.source_ids.filter((id) => id !== sourceId),
+        };
+      }),
+    );
+    const prev = folderQueueRef.current.get(sourceId) ?? Promise.resolve();
+    const run = prev
+      .then(async () => {
+        const updated = await api.setSourceFolders(notebookId, sourceId, folderIds);
+        if (folderQueueRef.current.get(sourceId) === run) applyFolders(updated);
+      })
+      .catch((e) => {
+        toast((e as Error).message, "error");
+        void qc.invalidateQueries({ queryKey: keys.folders(notebookId) });
+      });
+    folderQueueRef.current.set(sourceId, run);
+    return run;
   };
   const createFolder = async (name: string): Promise<SourceFolder | null> => {
     try {
@@ -289,9 +309,12 @@ export default function SourcesPanel({
                 ref={(el) => {
                   if (el) el.indeterminate = someOn && !allOn;
                 }}
-                onChange={async (e) => {
-                  await api.setSourcesEnabled(notebookId, e.target.checked);
-                  await refresh();
+                onChange={(e) => {
+                  const enabled = e.target.checked;
+                  void api
+                    .setSourcesEnabled(notebookId, enabled)
+                    .catch((err) => toast((err as Error).message, "error"))
+                    .finally(refresh);
                 }}
                 className="rb-checkbox"
               />
