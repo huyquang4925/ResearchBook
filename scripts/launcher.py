@@ -320,6 +320,17 @@ def open_when_ready(health_url: str, open_url: str, timeout: float = 60) -> None
     threading.Thread(target=worker, daemon=True).start()
 
 
+def child_failure_exit_code(codes: list[int | None], interrupted: bool = False) -> int:
+    """Return a non-zero exit code when a child process crashed (0 for Ctrl+C/normal exit)."""
+    if interrupted:
+        return 0
+    for code in codes:
+        # 3221225786 = 0xC000013A: terminated by Ctrl+C on Windows; -2 = SIGINT on POSIX.
+        if code not in (0, None, 3221225786, -2):
+            return code if 1 <= code <= 255 else 1
+    return 0
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=tr("Khởi động ResearchBook"))
     ap.add_argument("--dev", action="store_true", help=tr("chế độ phát triển (hot reload)"))
@@ -402,6 +413,7 @@ def main() -> None:
         open_when_ready(f"{api}/api/health", url)
 
     action: str | None = None
+    interrupted = False
     try:
         while all(p.poll() is None for p in procs):
             action = read_control(control)
@@ -410,7 +422,7 @@ def main() -> None:
             time.sleep(0.5)
         action = action or read_control(control)
     except KeyboardInterrupt:
-        pass
+        interrupted = True
     finally:
         if action == "shutdown":
             say(tr("Đã nhận lệnh tắt từ giao diện. Đang dừng..."))
@@ -451,9 +463,10 @@ def main() -> None:
     if action == "shutdown":
         say(tr("Đã tắt ResearchBook. Hẹn gặp lại!"))
         return
-    if any(c not in (0, None, 1, 3221225786, -2) for c in codes):
-        # 3221225786 = 0xC000013A: tiến trình bị dừng bởi Ctrl+C trên Windows
+    fail_code = child_failure_exit_code(codes, interrupted=interrupted)
+    if fail_code != 0:
         say(tr("Một tiến trình đã thoát với mã lỗi {codes}.", codes=codes))
+        sys.exit(fail_code)
 
 
 # Bản dịch thông báo của launcher: { "câu tiếng Việt": { en, fr, zh, es, de } } - văn phong theo docs/i18n.md.

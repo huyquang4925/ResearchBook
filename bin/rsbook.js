@@ -1165,6 +1165,7 @@ async function serve(py, uv, opts) {
       return 0;
     }
     console.error(red(t("ResearchBook đã dừng do lỗi (mã {code}). Nhật ký: {log}", { code, log: LOG_FILE })));
+    console.error(dim(t("Nếu cơ sở dữ liệu bị hỏng, hãy kiểm tra các bản sao lưu tại: {dir}", { dir: path.join(HOME, "data", "backups") })));
     return code;
   }
 }
@@ -1904,6 +1905,13 @@ function messages() {
       zh: "ResearchBook 因出错而停止（代码 {code}）。日志：{log}",
       es: "ResearchBook se detuvo por un error (código {code}). Registro: {log}",
       de: "ResearchBook wurde wegen eines Fehlers beendet (Code {code}). Protokoll: {log}",
+    },
+    "Nếu cơ sở dữ liệu bị hỏng, hãy kiểm tra các bản sao lưu tại: {dir}": {
+      en: "If the database is damaged, check the backups in: {dir}",
+      fr: "Si la base de données est endommagée, vérifiez les sauvegardes dans : {dir}",
+      zh: "如果数据库损坏，请检查以下目录中的备份：{dir}",
+      es: "Si la base de datos está dañada, revisa las copias de seguridad en: {dir}",
+      de: "Wenn die Datenbank beschädigt ist, prüfe die Sicherungen in: {dir}",
     },
     "ResearchBook không chạy.": {
       en: "ResearchBook isn't running.",
