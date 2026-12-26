@@ -28,6 +28,7 @@ import type { Highlight } from "../components/sources/SourceViewer";
 import StudioPanel from "../components/studio/StudioPanel";
 import { N, t } from "../i18n";
 import { UNTITLED_NOTEBOOK, nbTitle } from "../lib/notebookTitle";
+import { startColumnResizeDrag } from "../lib/columnResizeDrag";
 
 type Tab = "sources" | "chat" | "studio";
 
@@ -99,6 +100,8 @@ function ColumnResizer({
   const [left, setLeft] = useState<number | null>(null);
   // Lưới = phần tử cha của chính thanh kéo (ref của cha chưa được gắn khi con chạy effect).
   const selfRef = useRef<HTMLDivElement>(null);
+  const dragCleanup = useRef<(() => void) | null>(null);
+  useEffect(() => () => dragCleanup.current?.(), []);
   const gridEl = () => selfRef.current?.parentElement ?? null;
   const ownCol = () => gridEl()?.querySelector<HTMLElement>(`:scope > [data-col=${side}]`) ?? null;
   const currentWidth = () => ownCol()?.getBoundingClientRect().width ?? minW;
@@ -141,26 +144,26 @@ function ColumnResizer({
   };
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || dragCleanup.current) return;
     e.preventDefault();
     const startX = e.clientX;
     const startW = currentWidth();
     let last = startW;
+    dragCleanup.current = startColumnResizeDrag(
+      e.currentTarget,
+      e.pointerId,
+      (ev) => {
+        const dx = ev.clientX - startX;
+        last = clamp(startW + (isStudio ? -dx : dx));
+        onChange(last);
+      },
+      () => {
+        dragCleanup.current = null;
+        onResizing(false);
+        onCommit(last);
+      },
+    );
     onResizing(true);
-    document.body.style.cursor = "col-resize";
-    const move = (ev: PointerEvent) => {
-      const dx = ev.clientX - startX;
-      last = clamp(startW + (isStudio ? -dx : dx));
-      onChange(last);
-    };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      document.body.style.cursor = "";
-      onResizing(false);
-      onCommit(last);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
   };
 
   return (
@@ -182,7 +185,7 @@ function ColumnResizer({
         }
       }}
       style={{ left: left ?? 0, visibility: left === null ? "hidden" : undefined }}
-      className="group absolute inset-y-2.5 z-10 hidden w-3 -translate-x-1/2 cursor-col-resize items-center justify-center outline-none lg:flex"
+      className="group absolute inset-y-2.5 z-10 hidden w-3 -translate-x-1/2 touch-none cursor-col-resize items-center justify-center outline-none lg:flex"
     >
       <span className="h-12 w-1 rounded-full bg-line-strong/0 transition-colors group-hover:bg-line-strong group-focus-visible:bg-accent group-active:bg-accent" />
     </div>

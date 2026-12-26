@@ -14,6 +14,7 @@ RELEASES: list[dict] = [
         "version": "1.9.14",
         "title": N_("Dùng ResearchBook ngay trong Claude, Codex, Gemini"),
         "items": [
+            N_("Sửa lỗi kéo đổi độ rộng cột bị kẹt khi thao tác bị gián đoạn."),
             N_("Cài đặt có tab MCP mới: chọn ứng dụng AI bạn dùng, làm theo từng bước có hình minh hoạ, bấm là sao chép lệnh. Nối xong, trợ lý tìm trong các notebook của bạn và trả lời kèm tên tài liệu, số trang."),
             N_("Bộ cài có thêm Logo theo dịp lễ: logo đổi theo ngày lễ của nơi bạn sống, tắt được bất cứ lúc nào."),
             N_("Mở ResearchBook từ cửa sổ lệnh không còn tự bật trình duyệt: chọn “Mở ResearchBook trên trình duyệt” rồi nhấn Enter. Trong menu có thêm mục cập nhật lên bản mới."),
