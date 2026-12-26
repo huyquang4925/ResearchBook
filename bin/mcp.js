@@ -2028,19 +2028,42 @@ function installJson(target, entry, t) {
 function installToml(target, entry) {
   const hadFile = fs.existsSync(target.file);
   const raw = hadFile ? fs.readFileSync(target.file, "utf8").replace(/^\uFEFF/, "") : "";
-  const block = `[mcp_servers.researchbook]\ncommand = ${JSON.stringify(entry.command)}\nargs = ${JSON.stringify(entry.args)}\ntool_timeout_sec = 300\n`;
+  const managed = {
+    command: `command = ${JSON.stringify(entry.command)}`,
+    args: `args = ${JSON.stringify(entry.args)}`,
+    tool_timeout_sec: "tool_timeout_sec = 300",
+  };
+  const block = `[mcp_servers.researchbook]\n${managed.command}\n${managed.args}\n${managed.tool_timeout_sec}\n`;
   const lines = raw.split(/\r?\n/);
-  const start = lines.findIndex((l) => /^\s*\[\s*mcp_servers\s*\.\s*researchbook\s*\]\s*(#.*)?$/.test(l));
+  const start = lines.findIndex((l) => /^\s*\[\s*mcp_servers\s*\.\s*(?:researchbook|"researchbook"|'researchbook')\s*\]\s*(#.*)?$/.test(l));
   let text;
   if (start === -1) {
     text = `${raw.replace(/\s*$/, "")}${raw.trim() ? "\n\n" : ""}${block}`;
   } else {
     let end = start + 1;
     while (end < lines.length && !/^\s*\[/.test(lines[end])) end += 1;
-    const current = `${lines.slice(start, end).join("\n").replace(/\s*$/, "")}\n`;
-    if (current === block) return "unchanged";
-    const keepTail = lines.slice(end).join("\n");
-    text = `${[...lines.slice(0, start), block.replace(/\n$/, "")].join("\n")}\n${keepTail ? `\n${keepTail}` : ""}`;
+    const section = lines.slice(start + 1, end);
+    let lastContent = section.length;
+    while (lastContent > 0 && section[lastContent - 1].trim() === "") lastContent -= 1;
+    const body = section.slice(0, lastContent);
+    const trailing = section.slice(lastContent);
+    const seen = new Set();
+    let changed = false;
+    const nextBody = body.map((line) => {
+      const m = line.match(/^\s*(command|args|tool_timeout_sec)\s*=/);
+      if (!m || seen.has(m[1])) return line;
+      seen.add(m[1]);
+      if (line !== managed[m[1]]) changed = true;
+      return managed[m[1]];
+    });
+    for (const key of Object.keys(managed)) {
+      if (!seen.has(key)) {
+        nextBody.push(managed[key]);
+        changed = true;
+      }
+    }
+    if (!changed) return "unchanged";
+    text = `${[...lines.slice(0, start + 1), ...nextBody, ...trailing, ...lines.slice(end)].join("\n")}`;
   }
   writeAtomic(target.file, text.endsWith("\n") ? text : `${text}\n`, hadFile);
   return start === -1 ? "added" : "updated";

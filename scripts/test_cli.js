@@ -192,6 +192,51 @@ try {
     fs.rmSync(path.join(fresh, "run.json"), { force: true });
   }
 
+  check("codex: cài lại giữ nguyên thiết lập thêm và không nhân đôi tiêu đề có ngoặc kép", () => {
+    const fakeUser = path.join(tmp, "codex-user");
+    const codexDir = path.join(fakeUser, ".codex");
+    const cfgPath = path.join(codexDir, "config.toml");
+    fs.mkdirSync(codexDir, { recursive: true });
+    fs.writeFileSync(
+      cfgPath,
+      [
+        "[mcp_servers.other]",
+        'command = "other"',
+        "",
+        '[mcp_servers."researchbook"]',
+        'command = "old-node"',
+        'args = ["old.js"]',
+        "tool_timeout_sec = 60",
+        "startup_timeout_sec = 45",
+        'env = { RESEARCHBOOK_MCP_READONLY = "1" }',
+        "",
+        "[features]",
+        "enabled = true",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    const runCodex = () =>
+      spawnSync(process.execPath, [CLI, "mcp", "install", "codex"], {
+        env: { ...process.env, HOME: fakeUser, USERPROFILE: fakeUser, RESEARCHBOOK_HOME: fresh, RSBOOK_LANG: "en" },
+        encoding: "utf8",
+      });
+    const first = runCodex();
+    assert.strictEqual(first.status, 0, `${first.stdout}${first.stderr}`);
+    const afterFirst = fs.readFileSync(cfgPath, "utf8");
+    assert.strictEqual((afterFirst.match(/\[mcp_servers\.(?:"researchbook"|'researchbook'|researchbook)\]/g) || []).length, 1);
+    assert.match(afterFirst, /\[mcp_servers\."researchbook"\]/);
+    assert.match(afterFirst, /startup_timeout_sec = 45/);
+    assert.match(afterFirst, /env = \{ RESEARCHBOOK_MCP_READONLY = "1" \}/);
+    assert.match(afterFirst, /tool_timeout_sec = 300/);
+    assert.match(afterFirst, /\[mcp_servers\.other\]/);
+    assert.match(afterFirst, /\[features\]\nenabled = true/);
+    assert.ok(!afterFirst.includes('"old-node"'));
+    const second = runCodex();
+    assert.strictEqual(second.status, 0, `${second.stdout}${second.stderr}`);
+    assert.strictEqual(fs.readFileSync(cfgPath, "utf8"), afterFirst);
+  });
+
   console.log(`\n${passed} kiểm tra đạt.`);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
