@@ -6,12 +6,15 @@
 import { createRequire } from "node:module";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const src = join(root, "frontend", "src");
 const require = createRequire(join(root, "frontend", "package.json"));
-const ts = require("typescript");
+const load = (name) => import(pathToFileURL(require.resolve(name)).href);
+const ts = await load("typescript/ast");
+const { API } = await load("typescript/sync");
+const api = new API({ cwd: root });
 
 const VI = /[\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF]/;
 const CALLS = new Set(["t", "tr", "N"]);
@@ -36,7 +39,8 @@ for (const file of files) {
   const text = readFileSync(file, "utf8");
   const lines = text.split(/\r?\n/);
   const rel = relative(root, file).replace(/\\/g, "/");
-  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const parsed = api.createSourceFile(file, text);
+  const sf = parsed.sourceFile;
   const lineOf = (node) => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line;
   const ignored = (line) => /i18n-ignore/.test(lines[line] ?? "") || /i18n-ignore/.test(lines[line - 1] ?? "");
   const report = (node, snippet) => {
@@ -67,9 +71,11 @@ for (const file of files) {
     } else if (ts.isRegularExpressionLiteral(node)) {
       return; // regex (vd. bỏ dấu tiếng Việt) không phải chữ hiển thị
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild((child) => void visit(child));
   };
   visit(sf);
+  parsed.dispose();
 }
+api.close();
 
 process.stdout.write(JSON.stringify({ keys, violations }));
