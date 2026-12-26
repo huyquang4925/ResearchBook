@@ -520,12 +520,40 @@ function dropOwnUv() {
   }
 }
 
+const MIN_UV_VERSION = [0, 7, 22]; // --no-bin / --no-registry were added in uv 0.7.22
+
+function parseUvVersion(output) {
+  const m = String(output || "").match(/\buv\s+(\d+)\.(\d+)\.(\d+)/i);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+function isUvVersionSupported(version, min = MIN_UV_VERSION) {
+  if (!version) return false;
+  for (let i = 0; i < 3; i += 1) {
+    if (version[i] !== min[i]) return version[i] > min[i];
+  }
+  return true;
+}
+
+function uvMeetsMinVersion(uvPath) {
+  try {
+    const r = spawnSync(uvPath, ["--version"], { env: uvEnv(), encoding: "utf8", windowsHide: true, timeout: 10000 });
+    return r.status === 0 && isUvVersionSupported(parseUvVersion(`${r.stdout || ""}\n${r.stderr || ""}`));
+  } catch {
+    return false;
+  }
+}
+
+function isNetworkError(text) {
+  return /\b(timed?\s*out|network|dns|connect(?:ion)?|socket|ssl|tls|proxy|resolve|enotfound|econn\w*|eai_again|fetch|download|50[234])\b/i.test(String(text || ""));
+}
+
 async function ensureUv() {
   const exe = IS_WIN ? "uv.exe" : "uv";
   const own = OWN_UV;
-  if (fs.existsSync(own)) return own;
-  const system = which("uv"); // máy đã có uv: dùng luôn, khỏi tải thêm
-  if (system) return system;
+  if (fs.existsSync(own) && uvMeetsMinVersion(own)) return own;
+  const system = which("uv"); // máy đã có uv đủ mới (>= 0.7.22): dùng luôn, khỏi tải thêm
+  if (system && uvMeetsMinVersion(system)) return system;
 
   const asset = uvAsset();
   if (!asset) fail(t("Chưa hỗ trợ máy này ({platform}).", { platform: `${process.platform} ${process.arch}` }));
@@ -616,8 +644,12 @@ async function ensurePython(uv) {
   });
   if (r.status !== 0) {
     bar.fail();
-    console.log(dim(r.out.trim().split(/\r?\n/).slice(-8).map((l) => "  " + l).join("\n")));
-    fail(t("Chưa tải được Python. Kiểm tra kết nối mạng rồi chạy lại rsbook."));
+    const detail = r.out.trim();
+    if (detail) console.log(dim(detail.split(/\r?\n/).slice(-8).map((l) => "  " + l).join("\n")));
+    if (isNetworkError(detail)) {
+      fail(t("Chưa tải được Python. Kiểm tra kết nối mạng rồi chạy lại rsbook."));
+    }
+    fail(t("Chưa cài được Python. Xem lỗi của uv ở trên rồi chạy lại rsbook."));
   }
   bar.done();
   py = findPython(uv);
@@ -1739,6 +1771,13 @@ function messages() {
       zh: "无法下载 Python。请检查网络连接，然后重新运行 rsbook。",
       es: "No se pudo descargar Python. Revisa tu conexión a internet y vuelve a ejecutar rsbook.",
       de: "Python konnte nicht heruntergeladen werden. Prüfe deine Internetverbindung und starte rsbook erneut.",
+    },
+    "Chưa cài được Python. Xem lỗi của uv ở trên rồi chạy lại rsbook.": {
+      en: "Couldn't install Python. Check the uv error above and run rsbook again.",
+      fr: "Impossible d'installer Python. Consultez l'erreur uv ci-dessus, puis relancez rsbook.",
+      zh: "无法安装 Python。请查看上面的 uv 错误信息，然后重新运行 rsbook。",
+      es: "No se pudo instalar Python. Revisa el error de uv de arriba y vuelve a ejecutar rsbook.",
+      de: "Python konnte nicht installiert werden. Prüfe den uv-Fehler oben und starte rsbook erneut.",
     },
     "Đã tải Python nhưng không tìm thấy. Hãy chạy lại rsbook.": {
       en: "Python was downloaded but can't be found. Please run rsbook again.",

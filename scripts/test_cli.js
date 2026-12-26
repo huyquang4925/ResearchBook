@@ -237,6 +237,28 @@ try {
     assert.strictEqual(fs.readFileSync(cfgPath, "utf8"), afterFirst);
   });
 
+  check("uv: chỉ chấp nhận uv >= 0.7.22 và phân biệt lỗi mạng", () => {
+    const vm = require("vm");
+    const src = fs.readFileSync(CLI, "utf8");
+    const start = src.indexOf("const MIN_UV_VERSION =");
+    const end = src.indexOf("async function ensureUv()");
+    assert.ok(start > 0 && end > start);
+    const ctx = { spawnSync, uvEnv: () => ({}) };
+    vm.runInNewContext(src.slice(start, end), ctx);
+    assert.deepStrictEqual(Array.from(ctx.parseUvVersion("uv 0.7.0 (abc123)")), [0, 7, 0]);
+    assert.deepStrictEqual(Array.from(ctx.parseUvVersion("uv 0.7.22")), [0, 7, 22]);
+    assert.strictEqual(ctx.parseUvVersion("not uv"), null);
+    assert.strictEqual(ctx.isUvVersionSupported(ctx.parseUvVersion("uv 0.7.0")), false);
+    assert.strictEqual(ctx.isUvVersionSupported(ctx.parseUvVersion("uv 0.7.21")), false);
+    assert.strictEqual(ctx.isUvVersionSupported(ctx.parseUvVersion("uv 0.7.22")), true);
+    assert.strictEqual(ctx.isUvVersionSupported(ctx.parseUvVersion("uv 0.8.0")), true);
+    assert.strictEqual(ctx.isUvVersionSupported(ctx.parseUvVersion("uv 1.0.0")), true);
+    assert.strictEqual(ctx.isUvVersionSupported(null), false);
+    assert.strictEqual(ctx.isNetworkError("error: unexpected argument '--no-bin' found"), false);
+    assert.strictEqual(ctx.isNetworkError("error: failed to download: connection timed out"), true);
+    assert.strictEqual(ctx.isNetworkError("dns error: ENOTFOUND github.com"), true);
+  });
+
   console.log(`\n${passed} kiểm tra đạt.`);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
