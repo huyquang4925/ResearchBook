@@ -76,10 +76,18 @@ export default function ChatPanel({ notebook, notebookId, onCite, onOpenSources,
   const ai = useAISelection(notebookId, "chat");
   const gate = useSourceGate(notebookId);
   const settingsFrom = useSettingsFrom();
-  const { live, send, stop, busy } = useChatStream(notebookId, setPickedSession);
+  const [input, setInput] = useState("");
+  const { live, send, stop, busy } = useChatStream(
+    notebookId,
+    setPickedSession,
+    (q) => setInput((cur) => (cur.trim() ? cur : q)),
+  );
+  const visibleLive =
+    live && (live.sessionId === null ? activeSession === null : live.sessionId === activeSession)
+      ? live
+      : null;
   /** Không gửi được khi đang trả lời hoặc chưa có nguồn đang bật nào dùng được. */
   const blocked = busy || !gate.ready;
-  const [input, setInput] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // Phím C / Alt+C (components/common/Shortcuts.tsx): tới ô đặt câu hỏi (đợi một nhịp nếu vừa đổi tab trên điện thoại).
   useEffect(() => {
@@ -122,7 +130,7 @@ export default function ChatPanel({ notebook, notebookId, onCite, onOpenSources,
   }, [notebookId, ai.model, mode, messages.data?.length, activeSession]);
 
   // Có hội thoại: cuộn xuống tin mới nhất khi người dùng đang ở cuối. Chưa hỏi gì: giữ ở đầu để thấy biểu tượng, tên, mô tả.
-  const hasConversation = (messages.data?.length ?? 0) > 0 || !!live;
+  const hasConversation = (messages.data?.length ?? 0) > 0 || !!visibleLive;
   useEffect(() => {
     stickToBottomRef.current = true;
     setShowJumpToLatest(false);
@@ -131,7 +139,7 @@ export default function ChatPanel({ notebook, notebookId, onCite, onOpenSources,
     if (hasConversation && stickToBottomRef.current) {
       bottomRef.current?.scrollIntoView({ block: "end" });
     }
-  }, [hasConversation, activeSession, messages.data?.length, live?.content, live?.thinking, live?.status]);
+  }, [hasConversation, activeSession, messages.data?.length, visibleLive?.content, visibleLive?.thinking, visibleLive?.status]);
 
   const ask = async (question: string) => {
     const q = question.trim();
@@ -255,10 +263,12 @@ export default function ChatPanel({ notebook, notebookId, onCite, onOpenSources,
   };
 
   const history = messages.data ?? [];
-  const hiddenIds = new Set([live?.messageId, live?.retryOf ? null : live?.userMessageId].filter(Boolean) as string[]);
+  const hiddenIds = new Set(
+    [visibleLive?.messageId, visibleLive?.retryOf ? null : visibleLive?.userMessageId].filter(Boolean) as string[],
+  );
   const shown = history.filter((m) => !hiddenIds.has(m.id));
   const questionText = new Map(history.filter((m) => m.role === "user").map((m) => [m.id, m.content]));
-  const lastAnswerId = live ? null : [...shown].reverse().find((m) => m.role === "assistant")?.id;
+  const lastAnswerId = visibleLive ? null : [...shown].reverse().find((m) => m.role === "assistant")?.id;
   const latestAnswerFor = new Map<string, string>();
   for (const m of history) if (m.role === "assistant" && m.reply_to) latestAnswerFor.set(m.reply_to, m.id);
 
@@ -283,7 +293,7 @@ export default function ChatPanel({ notebook, notebookId, onCite, onOpenSources,
           <button
             type="button"
             onClick={newSession}
-            disabled={busy || (activeSession === null && !live)}
+            disabled={busy || (activeSession === null && !visibleLive)}
             title={t("Cuộc trò chuyện mới")}
             aria-label={t("Cuộc trò chuyện mới")}
             className="cursor-pointer rounded-lg p-1.5 text-fg-3 transition hover:bg-subtle hover:text-fg disabled:opacity-40"
@@ -318,7 +328,7 @@ export default function ChatPanel({ notebook, notebookId, onCite, onOpenSources,
               message={t("Không tải được cuộc trò chuyện. {error}", { error: messages.error.message })}
               onRetry={() => messages.refetch()}
             />
-          ) : shown.length === 0 && !live ? (
+          ) : shown.length === 0 && !visibleLive ? (
             // Chưa hỏi gì: biểu tượng, tên, ngày tạo và mô tả notebook.
             notebook ? <NotebookHero nb={notebook} roomy className="pb-6 pt-2 sm:pt-6" /> : null
           ) : (
@@ -345,11 +355,13 @@ export default function ChatPanel({ notebook, notebookId, onCite, onOpenSources,
                   />
                 ),
               )}
-              {live && (
+              {visibleLive && (
                 <LiveView
-                  live={live}
+                  live={visibleLive}
                   onCite={onCite}
-                  onRetry={(modelId) => live.userMessageId && retry(live.userMessageId, live.question, modelId)}
+                  onRetry={(modelId) =>
+                    visibleLive.userMessageId && retry(visibleLive.userMessageId, visibleLive.question, modelId)
+                  }
                 />
               )}
             </div>

@@ -9,6 +9,7 @@ import type { Alternative, ChatRequestBody, Citation, ContextEstimate, Reasoning
 
 /** Câu trả lời đang stream (hiển thị trước khi lưu xong vào lịch sử). */
 export interface LiveAnswer {
+  sessionId: string | null;
   question: string;
   userMessageId: string | null;
   retryOf: string | null;
@@ -37,12 +38,19 @@ export interface LiveAnswer {
   error: { code: string; message: string; retry: boolean; alternatives: Alternative[] } | null;
 }
 
-export function useChatStream(notebookId: string, onSession?: (sessionId: string) => void) {
+export function useChatStream(
+  notebookId: string,
+  onSession?: (sessionId: string) => void,
+  onRejected?: (question: string) => void,
+) {
   const qc = useQueryClient();
   const [live, setLive] = useState<LiveAnswer | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const requestRef = useRef(0);
   const onSessionRef = useRef(onSession);
   onSessionRef.current = onSession;
+  const onRejectedRef = useRef(onRejected);
+  onRejectedRef.current = onRejected;
 
   const refresh = useCallback(async () => {
     await qc.invalidateQueries({ queryKey: keys.messages(notebookId) });
@@ -54,9 +62,15 @@ export function useChatStream(notebookId: string, onSession?: (sessionId: string
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
-      const patch = (p: Partial<LiveAnswer>) => setLive((cur) => (cur ? { ...cur, ...p } : cur));
+      const reqId = ++requestRef.current;
+      const isCurrent = () => requestRef.current === reqId;
+      const patch = (p: Partial<LiveAnswer>) => {
+        if (!isCurrent()) return;
+        setLive((cur) => (cur ? { ...cur, ...p } : cur));
+      };
 
       setLive({
+        sessionId: body.session_id ?? null,
         question: body.question,
         userMessageId: body.retry_of ?? null,
         retryOf: body.retry_of ?? null,
@@ -78,13 +92,17 @@ export function useChatStream(notebookId: string, onSession?: (sessionId: string
 
       let thinking = "";
       let content = "";
+      let started = false;
+      let rejected = false;
       try {
         for await (const ev of postSSE(api.chatUrl(notebookId), body, controller.signal)) {
           switch (ev.type) {
             case "start":
+              started = true;
               if (ev.session_id) onSessionRef.current?.(ev.session_id);
               patch({
                 status: "streaming",
+                sessionId: ev.session_id ?? body.session_id ?? null,
                 messageId: ev.message_id,
                 userMessageId: ev.user_message_id,
                 modelId: ev.model_id,
@@ -122,6 +140,7 @@ export function useChatStream(notebookId: string, onSession?: (sessionId: string
               void qc.invalidateQueries({ queryKey: ["usage"] });
               break;
             case "error":
+              if (!started) rejected = true;
               patch({
                 status: "error",
                 userMessageId: ev.user_message_id ?? null,
@@ -137,14 +156,20 @@ export function useChatStream(notebookId: string, onSession?: (sessionId: string
         }
         if (controller.signal.aborted) patch({ status: "stopped" });
       } catch (e) {
+        if (!started && !controller.signal.aborted) rejected = true;
         const message = e instanceof ApiError ? e.message : t("Đã xảy ra lỗi.");
         patch({ status: "error", error: { code: "request", message, retry: false, alternatives: [] } });
       } finally {
         if (abortRef.current === controller) abortRef.current = null;
+        if (isCurrent() && rejected && !body.retry_of) {
+          onRejectedRef.current?.(body.question);
+        }
         await refresh();
         // Giữ khối lỗi (có nút thử lại) cho đến lượt gửi tiếp theo; còn lại thì bỏ bản tạm,
-        // vì lịch sử từ server đã có tin nhắn đầy đủ.
-        setLive((cur) => (cur && cur.status === "error" && !cur.messageId ? cur : null));
+        // vì lịch sử từ server đã có tin nhắn đầy đủ. Chỉ đụng tới state khi vẫn là request hiện tại.
+        if (isCurrent()) {
+          setLive((cur) => (cur && cur.status === "error" && !cur.messageId ? cur : null));
+        }
       }
     },
     [notebookId, refresh],
