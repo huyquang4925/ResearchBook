@@ -651,31 +651,31 @@ function FolderSection({
       className={`rounded-xl transition ${over ? "bg-accent-soft/50 ring-2 ring-accent/50" : ""}`}
     >
       <div className="group flex items-center gap-1 rounded-lg px-1 py-1 hover:bg-subtle/60">
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={open}
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left"
-        >
-          {open ? <ChevronDown className="size-3.5 shrink-0 text-fg-3" /> : <ChevronRight className="size-3.5 shrink-0 text-fg-3" />}
-          <Folder className={`size-4 shrink-0 ${folder ? "text-accent-text" : "text-fg-3"}`} />
-          {renaming && folder ? (
-            <span className="min-w-0 flex-1" onClick={(e) => e.stopPropagation()}>
-              <TitleEditor
-                initial={folder.name}
-                className="text-[13px]"
-                onCancel={() => setRenaming(false)}
-                onSave={(n) => {
-                  setRenaming(false);
-                  if (n.trim() && n !== folder.name) void run(() => api.updateFolder(notebookId, folder.id, { name: n }));
-                }}
-              />
-            </span>
-          ) : (
+        {renaming && folder ? (
+          <div className="min-w-0 flex-1">
+            <TitleEditor
+              initial={folder.name}
+              className="text-[13px]"
+              onCancel={() => setRenaming(false)}
+              onSave={(n) => {
+                setRenaming(false);
+                if (n.trim() && n !== folder.name) void run(() => api.updateFolder(notebookId, folder.id, { name: n }));
+              }}
+            />
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={open}
+            className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left"
+          >
+            {open ? <ChevronDown className="size-3.5 shrink-0 text-fg-3" /> : <ChevronRight className="size-3.5 shrink-0 text-fg-3" />}
+            <Folder className={`size-4 shrink-0 ${folder ? "text-accent-text" : "text-fg-3"}`} />
             <span className={`truncate text-[13px] font-semibold ${folder ? "text-fg" : "text-fg-2"}`}>{name}</span>
-          )}
-          <span className="shrink-0 text-[11px] tabular-nums text-fg-3">{items.length}</span>
-        </button>
+            <span className="shrink-0 text-[11px] tabular-nums text-fg-3">{items.length}</span>
+          </button>
+        )}
         {folder && (
           <Popover
             align="right"
