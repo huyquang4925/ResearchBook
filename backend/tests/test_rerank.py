@@ -14,7 +14,7 @@ from app.retrieval.base import Hit
 from app.retrieval.embedding import EmbeddingError
 from app.retrieval.lexical import LexicalRetriever
 from app.routers import embedding_settings
-from app.services import ai_config
+from app.services import ai_config, budget
 
 
 def _call(ranker, handler, query="Thu nhập vùng núi?", docs=("Đoạn A", "Đoạn B", "Đoạn C")):
@@ -125,6 +125,21 @@ def test_rerank_failure_keeps_original_order(report):
                       **kw)
     assert [c.chunk_id for c in failed.chunks] == [c.chunk_id for c in base.chunks]
     assert "rerank" not in failed.retrievers and "xếp hạng lại" not in failed.reason
+
+
+@pytest.mark.parametrize(("provider", "model", "called"), [
+    ("onnx", "bge-reranker-v2-m3", True),   # chạy trên máy, không tốn tiền
+    ("voyage", "rerank-3", False),
+])
+def test_spending_limit_only_stops_paid_rerankers(monkeypatch, report, provider, model, called):
+    conn, nid = report
+    over = budget.BudgetStatus(today_usd=2, month_usd=2, daily_limit=1, monthly_limit=0, action="block")
+    monkeypatch.setattr(budget, "status", lambda _conn=None: over)
+    ids = [r[0] for r in conn.execute("SELECT id FROM chunks WHERE notebook_id = ? ORDER BY position", (nid,))]
+    hits = [Hit(cid, 0.03 - i * 0.001) for i, cid in enumerate(ids[:3])]
+    out = rerank.apply(conn, FakeRanker(provider, model, "", ""), "q", hits, nid)
+    assert len(FakeRanker.calls) == called
+    assert (out and [h.chunk_id for h in out]) == (ids[2::-1] if called else None)
 
 
 def test_apply_keeps_tail_after_candidates(monkeypatch, report):

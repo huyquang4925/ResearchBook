@@ -248,7 +248,8 @@ def apply(conn: sqlite3.Connection, reranker: Reranker, query: str, hits: list, 
     if len(head) < 2 or not query.strip():
         return None
     try:
-        if budget.status(conn).blocked:
+        # Bộ chạy trên máy không tốn tiền nên vẫn chạy khi đã hết hạn mức chi tiêu.
+        if reranker.provider != ONNX and budget.status(conn).blocked:
             return None
     except Exception:  # noqa: BLE001
         pass
