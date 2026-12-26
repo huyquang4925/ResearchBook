@@ -123,6 +123,67 @@ def test_each_task_single_pass(client, studio, nb, task):
     assert note["meta"]["usage"] == {"input_tokens": 100, "output_tokens": 20}
 
 
+@pytest.mark.parametrize("task,language", [
+    *[(task, "markdown") for task in ALL_TASKS if task != "audio"],
+    ("custom", "markdown"),
+    ("custom", "md"),
+    ("custom", "MARKDOWN"),
+    ("custom", ""),
+])
+def test_wrapped_studio_response_keeps_saved_text_and_citations(
+    client, studio, nb, monkeypatch, task, language
+):
+    nid, sid = nb
+    body = {"topic": "History"}
+    if task == "custom":
+        body["template_id"] = "builtin-takeaways"
+
+    async def response(prompt, n):
+        text = "## Result\n- A source-backed fact [1]"
+        if wrapped:
+            text = f"```{language}\n{text}\n```"
+        yield StreamEvent.token(text)
+        yield StreamEvent.make_usage(Usage(input_tokens=100, output_tokens=20))
+
+    monkeypatch.setattr(studio, "_gen_for", response)
+    notes = []
+    citations = []
+    for wrapped in (False, True):
+        r, events = run(client, nid, task, **body)
+        assert r.status_code == 200 and events[-1][0] == "done", events
+        ev = dict(events)
+        notes.append(client.get(f"/api/notes/{ev['done']['note_id']}").json())
+        citations.append(ev["citations"])
+
+    assert notes[0]["citations"] and notes[0]["citations"][0]["source_id"] == sid
+    assert notes[1]["content"] == notes[0]["content"]
+    assert notes[1]["citations"] == notes[0]["citations"]
+    assert citations[1] == citations[0]
+
+
+@pytest.mark.parametrize("content", [
+    '```python\nprint("[1]")\n```',
+    '```json\n{"values": [1]}\n```',
+    'See source [1].\n\n```python\nprint("hello")\n```',
+])
+def test_custom_template_preserves_requested_code(client, studio, nb, monkeypatch, content):
+    nid, _ = nb
+
+    async def response(prompt, n):
+        yield StreamEvent.token(content)
+        yield StreamEvent.make_usage(Usage(input_tokens=100, output_tokens=20))
+
+    monkeypatch.setattr(studio, "_gen_for", response)
+    r, events = run(client, nid, "custom", template_id="builtin-takeaways")
+    assert r.status_code == 200 and events[-1][0] == "done", events
+    note = client.get(f"/api/notes/{dict(events)['done']['note_id']}").json()
+    assert note["content"] == content
+    if content.startswith("```"):
+        assert note["citations"] == []
+    else:
+        assert note["citations"][0]["n"] == 1
+
+
 def test_studio_system_prompt_rules():
     assert "<followups>" in SYSTEM_PROMPT  # nhắc "không dùng khối <followups>"
     assert "6. Sau câu trả lời" not in SYSTEM_PROMPT
@@ -218,6 +279,35 @@ def test_map_reduce_for_long_sources(client, studio, long_nb, monkeypatch):
     assert usage["calls"] == len(studio.calls) and usage["input_tokens"] == 100 * len(studio.calls)
     note = client.get(f"/api/notes/{dict(events)['done']['note_id']}").json()
     assert note["meta"]["strategy"] == "map_reduce" and note["meta"]["parts"] == parts
+
+
+def test_wrapped_map_reduce_response_keeps_citations(client, studio, long_nb, monkeypatch):
+    nid, sid = long_nb
+    monkeypatch.setattr(studio_service, "part_budget_for", lambda model: 2500)
+    original = studio._gen_for
+
+    async def response(prompt, n):
+        fenced = wrapped and "<notes>" in prompt
+        if fenced:
+            yield StreamEvent.token("```markdown\n")
+        async for event in original(prompt, n):
+            yield event
+        if fenced:
+            yield StreamEvent.token("\n```")
+
+    monkeypatch.setattr(studio, "_gen_for", response)
+    notes = []
+    for wrapped in (False, True):
+        r, events = run(client, nid, "summary")
+        assert r.status_code == 200 and events[-1][0] == "done", events
+        ev = dict(events)
+        assert ev["start"]["strategy"] == "map_reduce"
+        notes.append(client.get(f"/api/notes/{ev['done']['note_id']}").json())
+
+    assert len(notes[0]["citations"]) > 1
+    assert all(c["source_id"] == sid for c in notes[0]["citations"])
+    assert notes[1]["content"] == notes[0]["content"]
+    assert notes[1]["citations"] == notes[0]["citations"]
 
 
 def test_multi_level_reduce(client, studio, long_nb, monkeypatch):

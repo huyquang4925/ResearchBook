@@ -282,6 +282,7 @@
  "Gemini không đọc được thành giọng nói (HTTP {code}).": "Gemini couldn't convert the text to speech (HTTP {code}).",
  "Gemini đang giới hạn số lần gọi (hết hạn mức tạm thời). Hãy thử lại sau ít phút.": "Gemini is rate-limiting requests (temporary quota reached). Try again in a few minutes.",
  "Ghi chú": "Note",
+ "Ghi chú Studio giữ đúng định dạng và trích dẫn khi AI bọc toàn bộ kết quả trong khối Markdown.": "Studio notes retain their formatting and citations when AI wraps the entire result in a Markdown code block.",
  "Ghi chú mới": "New note",
  "Ghi chú này chưa có âm thanh": "This note has no audio yet",
  "Ghim notebook hay dùng lên đầu danh sách (biểu tượng ghim trên thẻ hoặc menu ⋮).": "Pin your favorite notebooks to the top of the list (pin icon on the card or the ⋮ menu).",

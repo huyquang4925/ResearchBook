@@ -111,6 +111,28 @@ def test_flashcards_count_and_format(client, studio, nb):
 # ------------------------------------------------------------------ tóm tắt âm thanh
 
 
+def test_wrapped_audio_script_keeps_saved_text_and_citations(client, studio, nb, monkeypatch):
+    provider, _, fake = studio
+
+    async def response(prompt, n):
+        text = f"```markdown\n{SCRIPT}\n```" if wrapped else SCRIPT
+        yield StreamEvent.token(text)
+        yield StreamEvent.make_usage(Usage(input_tokens=100, output_tokens=60))
+
+    monkeypatch.setattr(provider, "_gen_for", response)
+    notes = []
+    for wrapped in (False, True):
+        r, events = run(client, nb, "audio", minutes=2, audio_style="dialogue")
+        assert r.status_code == 200 and events[-1][0] == "done", events
+        notes.append(client.get(f"/api/notes/{dict(events)['done']['note_id']}").json())
+
+    assert notes[0]["citations"]
+    assert notes[1]["content"] == notes[0]["content"] == SCRIPT
+    assert notes[1]["citations"] == notes[0]["citations"]
+    assert len(fake.requests) == 2
+    assert fake.requests[1]["body"]["input"] == fake.requests[0]["body"]["input"]
+
+
 def test_audio_summary_end_to_end(client, studio, nb):
     provider, gemini, fake = studio
     r, ev = run(client, nb, "audio", minutes=2, audio_style="dialogue", topic="Trận Bạch Đằng",
