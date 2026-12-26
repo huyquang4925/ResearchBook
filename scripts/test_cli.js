@@ -237,6 +237,39 @@ try {
     assert.strictEqual(fs.readFileSync(cfgPath, "utf8"), afterFirst);
   });
 
+  check("codex: cập nhật đúng khi giá trị nằm trên nhiều dòng hoặc khoá có ngoặc kép", () => {
+    const home = path.join(tmp, "codex-multiline");
+    const file = path.join(home, ".codex", "config.toml");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const install = (lines) => {
+      fs.writeFileSync(file, lines.join("\n"), "utf8");
+      const r = spawnSync(process.execPath, [CLI, "mcp", "install", "codex"], {
+        env: { ...process.env, HOME: home, USERPROFILE: home, RESEARCHBOOK_HOME: fresh, RSBOOK_LANG: "en" },
+        encoding: "utf8",
+      });
+      assert.strictEqual(r.status, 0, `${r.stdout}${r.stderr}`);
+      return fs.readFileSync(file, "utf8").split("\n");
+    };
+    const managed = [
+      `command = ${JSON.stringify(process.execPath)}`,
+      `args = ${JSON.stringify([CLI, "mcp"])}`,
+    ];
+    assert.deepStrictEqual(
+      install([
+        "[mcp_servers.researchbook]", 'command = "old"', "args = [", '  "old.js", # ]', '  "mcp",', "]",
+        "enabled_tools = [", '  "search_notebook",', "]", 'note = """', "command = text", "[text]", '"""', "", "[features]", "x = true", "",
+      ]),
+      [
+        "[mcp_servers.researchbook]", ...managed,
+        "enabled_tools = [", '  "search_notebook",', "]", 'note = """', "command = text", "[text]", '"""', "tool_timeout_sec = 300", "", "[features]", "x = true", "",
+      ],
+    );
+    assert.deepStrictEqual(
+      install(['["mcp_servers"."researchbook"]', '"command" = "old"', "'args' = [\"x\"]", "startup_timeout_sec = 9", ""]),
+      ['["mcp_servers"."researchbook"]', ...managed, "startup_timeout_sec = 9", "tool_timeout_sec = 300", ""],
+    );
+  });
+
   check("uv: chỉ chấp nhận uv >= 0.7.22 và phân biệt lỗi mạng", () => {
     const vm = require("vm");
     const src = fs.readFileSync(CLI, "utf8");
@@ -257,6 +290,7 @@ try {
     assert.strictEqual(ctx.isNetworkError("error: unexpected argument '--no-bin' found"), false);
     assert.strictEqual(ctx.isNetworkError("error: failed to download: connection timed out"), true);
     assert.strictEqual(ctx.isNetworkError("dns error: ENOTFOUND github.com"), true);
+    assert.strictEqual(ctx.isNetworkError("error: No download found for request: cpython-3.12-linux-riscv64-gnu"), false);
   });
 
   console.log(`\n${passed} kiểm tra đạt.`);

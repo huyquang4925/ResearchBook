@@ -41,7 +41,7 @@ export interface LiveAnswer {
 export function useChatStream(
   notebookId: string,
   onSession?: (sessionId: string) => void,
-  onRejected?: (question: string) => void,
+  onRejected?: (question: string, sessionId: string | null) => void,
 ) {
   const qc = useQueryClient();
   const [live, setLive] = useState<LiveAnswer | null>(null);
@@ -162,7 +162,7 @@ export function useChatStream(
       } finally {
         if (abortRef.current === controller) abortRef.current = null;
         if (isCurrent() && rejected && !body.retry_of) {
-          onRejectedRef.current?.(body.question);
+          onRejectedRef.current?.(body.question, body.session_id ?? null);
         }
         await refresh();
         // Giữ khối lỗi (có nút thử lại) cho đến lượt gửi tiếp theo; còn lại thì bỏ bản tạm,

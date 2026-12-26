@@ -513,7 +513,7 @@ export default function NotebookPage() {
               initial={nbTitle(nb.title)}
               onSave={(title) => {
                 setEditing(false);
-                update.mutate({ id: nb.id, title });
+                update.mutate({ id: nb.id, title }, { onError: (e) => toast(e.message, "error") });
               }}
               onCancel={() => setEditing(false)}
               className="max-w-lg font-serif text-base font-medium"

@@ -545,7 +545,7 @@ function uvMeetsMinVersion(uvPath) {
 }
 
 function isNetworkError(text) {
-  return /\b(timed?\s*out|network|dns|connect(?:ion)?|socket|ssl|tls|proxy|resolve|enotfound|econn\w*|eai_again|fetch|download|50[234])\b/i.test(String(text || ""));
+  return /\b(timed?\s*out|network|dns|connect(?:ion)?|socket|ssl|tls|proxy|resolve|enotfound|econn\w*|eai_again|failed to (?:fetch|download)|50[234])\b/i.test(String(text || ""));
 }
 
 async function ensureUv() {

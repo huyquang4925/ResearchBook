@@ -76,6 +76,8 @@ function writeChatDraft(key: string, value: string): void {
   }
 }
 
+const chatDraftKey = (notebookId: string, sessionId: string | null) => `rb-chat-draft:${notebookId}:${sessionId ?? "new"}`;
+
 export default function ChatPanel({ notebook, notebookId, onCite, onOpenSources, sourcesOpen }: Props) {
   const qc = useQueryClient();
   const sessions = useChatSessions(notebookId);
@@ -93,23 +95,27 @@ export default function ChatPanel({ notebook, notebookId, onCite, onOpenSources,
   const ai = useAISelection(notebookId, "chat");
   const gate = useSourceGate(notebookId);
   const settingsFrom = useSettingsFrom();
-  const draftKey = `rb-chat-draft:${notebookId}:${activeSession ?? "new"}`;
+  const draftKey = chatDraftKey(notebookId, activeSession);
   const [input, setInput] = useState(() => readChatDraft(draftKey));
   const lastDraftKeyRef = useRef(draftKey);
   useEffect(() => {
     if (lastDraftKeyRef.current !== draftKey) {
       lastDraftKeyRef.current = draftKey;
       setInput(readChatDraft(draftKey));
+    } else {
+      writeChatDraft(draftKey, input);
     }
-  }, [draftKey]);
-  useEffect(() => {
-    if (lastDraftKeyRef.current === draftKey) writeChatDraft(draftKey, input);
   }, [draftKey, input]);
   const { live, send, stop, busy } = useChatStream(
     notebookId,
     setPickedSession,
-    (q) => setInput((cur) => (cur.trim() ? cur : q)),
+    (question, sessionId) => restoreQuestion(question, sessionId),
   );
+  const restoreQuestion = (question: string, sessionId: string | null) => {
+    const key = chatDraftKey(notebookId, sessionId);
+    if (key === draftKey) setInput((cur) => (cur.trim() ? cur : question));
+    else if (!readChatDraft(key).trim()) writeChatDraft(key, question);
+  };
   const visibleLive =
     live && (live.sessionId === null ? activeSession === null : live.sessionId === activeSession)
       ? live
@@ -173,14 +179,17 @@ export default function ChatPanel({ notebook, notebookId, onCite, onOpenSources,
     const q = question.trim();
     if (!q || blocked || !ai.model) return;
     let sessionId = activeSession;
-    if (!sessionId && sessionList.length > 0) {
+    if (!sessionId && sessions.data) {
       try {
         const created = await api.createChatSession(notebookId);
         qc.setQueryData<ChatSession[]>(keys.chatSessions(notebookId), (cur) => [created, ...(cur ?? [])]);
+        writeChatDraft(chatDraftKey(notebookId, created.id), readChatDraft(draftKey));
+        writeChatDraft(draftKey, "");
         setPickedSession(created.id);
         sessionId = created.id;
       } catch (e) {
         toast((e as Error).message, "error");
+        restoreQuestion(q, null);
         return;
       }
     }
@@ -284,6 +293,7 @@ export default function ChatPanel({ notebook, notebookId, onCite, onOpenSources,
     if (!ok) return;
     try {
       await api.deleteChatSession(notebookId, s.id);
+      writeChatDraft(chatDraftKey(notebookId, s.id), "");
       if (s.id === activeSession) setPickedSession(null);
     } catch (e) {
       toast((e as Error).message, "error");

@@ -248,7 +248,10 @@ export default function StudioPanel({
         setDialog(null);
         setTemplateSource(null);
       }}
-      onRun={(task, label, options) => runTask(task, label, undefined, options)}
+      onRun={(task, label, options) => {
+        if (opened) closeNote();
+        runTask(task, label, undefined, options);
+      }}
     />
   );
 

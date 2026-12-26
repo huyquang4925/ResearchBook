@@ -414,6 +414,7 @@ def main() -> None:
 
     action: str | None = None
     interrupted = False
+    exited: list[int | None] = []
     try:
         while all(p.poll() is None for p in procs):
             action = read_control(control)
@@ -424,6 +425,7 @@ def main() -> None:
     except KeyboardInterrupt:
         interrupted = True
     finally:
+        exited = [p.poll() for p in procs]
         if action == "shutdown":
             say(tr("Đã nhận lệnh tắt từ giao diện. Đang dừng..."))
         elif action == "restart":
@@ -463,7 +465,7 @@ def main() -> None:
     if action == "shutdown":
         say(tr("Đã tắt ResearchBook. Hẹn gặp lại!"))
         return
-    fail_code = child_failure_exit_code(codes, interrupted=interrupted)
+    fail_code = child_failure_exit_code(exited, interrupted=interrupted)
     if fail_code != 0:
         say(tr("Một tiến trình đã thoát với mã lỗi {codes}.", codes=codes))
         sys.exit(fail_code)
