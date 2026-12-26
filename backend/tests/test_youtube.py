@@ -101,6 +101,23 @@ def test_pick_track_order():
     assert yt.pick_track([]) is None
 
 
+@pytest.mark.parametrize("langs,expected", [
+    (["fr", "en-US"], "en-US"),  # issue #211 rows, in both orders
+    (["en-US", "fr"], "en-US"),
+    (["de", "zh-CN"], "zh-CN"),
+    (["zh-CN", "de"], "zh-CN"),
+    (["ar", "en-GB"], "en-GB"),
+    (["en-GB", "ar"], "en-GB"),
+    (["de", "zh-TW"], "zh-TW"),  # zh-TW counts as zh-Hant
+    (["de", "es-419"], "es-419"),  # regional variant counts as its language
+    (["en-US", "en"], "en"),  # an exact code beats a regional variant
+    (["zh-CN", "zh-Hans"], "zh-Hans"),
+])
+def test_pick_track_regional_language_codes(langs, expected):
+    tracks = [{"languageCode": lang} for lang in langs]
+    assert yt.pick_track(tracks) == {"languageCode": expected}
+
+
 @pytest.mark.parametrize("data,expected", [
     (player([]), "không có phụ đề"),
     (player(status="LOGIN_REQUIRED"), "cần đăng nhập"),

@@ -18,7 +18,9 @@ WATCH_URL = "https://www.youtube.com/watch?v={id}"
 PLAYER_URL = "https://www.youtube.com/youtubei/v1/player?key={key}"
 INNERTUBE_CLIENT = {"clientName": "ANDROID", "clientVersion": "20.10.38"}
 USER_AGENT = "ResearchBook/0.1 (personal research notebook; caption fetch)"
-PREFERRED_LANGS = ("vi", "en", "fr", "es", "de", "zh-Hans", "zh", "zh-Hant")
+PREFERRED_LANGS = ("vi", "en", "fr", "es", "zh-Hans", "zh", "zh-Hant", "de")
+# Regional Chinese codes name a script rather than a separate language here.
+_LANG_ALIASES = {"zh-cn": "zh-Hans", "zh-tw": "zh-Hant"}
 PARAGRAPH_SECONDS = 60
 MAX_TRANSCRIPT_BYTES = 8 * 1024 * 1024
 
@@ -114,11 +116,17 @@ def pick_track(tracks: list[dict]) -> dict | None:
     if not tracks:
         return None
 
-    def rank(track: dict) -> tuple[int, int]:
-        lang = str(track.get("languageCode") or "")
+    def rank(track: dict) -> tuple[int, int, int]:
+        lang = str(track.get("languageCode") or "").strip()
         auto = 1 if track.get("kind") == "asr" else 0
-        pref = PREFERRED_LANGS.index(lang) if lang in PREFERRED_LANGS else len(PREFERRED_LANGS)
-        return auto, pref
+        # Full code first, then the part before the hyphen: `en-US` counts as
+        # English and `es-419` as Spanish, instead of unknown (issue #211).
+        alias = _LANG_ALIASES.get(lang.lower())
+        candidates = [alias] if alias else [lang, lang.split("-", 1)[0].lower()]
+        for exact, candidate in enumerate(candidates, start=1 if alias else 0):
+            if candidate in PREFERRED_LANGS:
+                return auto, PREFERRED_LANGS.index(candidate), exact
+        return auto, len(PREFERRED_LANGS), len(candidates)
 
     return min(tracks, key=rank)
 
