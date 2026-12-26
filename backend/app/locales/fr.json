@@ -282,6 +282,7 @@
  "Gemini không đọc được thành giọng nói (HTTP {code}).": "Gemini n'a pas pu convertir le texte en voix (HTTP {code}).",
  "Gemini đang giới hạn số lần gọi (hết hạn mức tạm thời). Hãy thử lại sau ít phút.": "Gemini limite le nombre de requêtes (quota temporaire atteint). Réessayez dans quelques minutes.",
  "Ghi chú": "Note",
+ "Ghi chú Studio giữ đúng định dạng và trích dẫn khi AI bọc toàn bộ kết quả trong khối Markdown.": "Les notes de Studio conservent leur mise en forme et leurs citations lorsque l’IA encadre tout le résultat dans un bloc de code Markdown.",
  "Ghi chú mới": "Nouvelle note",
  "Ghi chú này chưa có âm thanh": "Cette note n'a pas encore d'audio",
  "Ghim notebook hay dùng lên đầu danh sách (biểu tượng ghim trên thẻ hoặc menu ⋮).": "Épinglez vos notebooks favoris en haut de la liste (icône d'épingle sur la carte ou menu ⋮).",

@@ -270,6 +270,7 @@
  "Gemini không đọc được thành giọng nói (HTTP {code}).": "Gemini 无法将文字转为语音（HTTP {code}）。",
  "Gemini đang giới hạn số lần gọi (hết hạn mức tạm thời). Hãy thử lại sau ít phút.": "Gemini 正在限制调用次数（临时配额已用完）。请几分钟后重试。",
  "Ghi chú": "笔记",
+ "Ghi chú Studio giữ đúng định dạng và trích dẫn khi AI bọc toàn bộ kết quả trong khối Markdown.": "当 AI 将整个结果包在 Markdown 代码块中时，Studio 笔记会保留原有格式和引用。",
  "Ghi chú mới": "新笔记",
  "Ghi chú này chưa có âm thanh": "此笔记还没有音频",
  "Ghim notebook hay dùng lên đầu danh sách (biểu tượng ghim trên thẻ hoặc menu ⋮).": "把常用笔记本置顶到列表顶部（卡片上的图钉图标或 ⋮ 菜单）。",
