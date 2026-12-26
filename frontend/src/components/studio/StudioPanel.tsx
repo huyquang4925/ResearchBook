@@ -240,23 +240,38 @@ export default function StudioPanel({
     onExpand?.(false);
   };
 
+  const templatesDialog = dialog === "templates" && (
+    <TemplatesDialog
+      notebookId={notebookId}
+      source={templateSource}
+      onClose={() => {
+        setDialog(null);
+        setTemplateSource(null);
+      }}
+      onRun={(task, label, options) => runTask(task, label, undefined, options)}
+    />
+  );
+
   if (opened) {
     return (
-      <NoteEditor
-        key={opened.id}
-        note={opened}
-        onBack={closeNote}
-        onCite={onCite}
-        onCollapse={expanded ? undefined : onCollapse}
-        expanded={expanded}
-        onExpand={onExpand}
-        onSaved={refresh}
-        onDeleted={async () => {
-          closeNote();
-          await refresh();
-          await qc.invalidateQueries({ queryKey: keys.messages(notebookId) });
-        }}
-      />
+      <>
+        <NoteEditor
+          key={opened.id}
+          note={opened}
+          onBack={closeNote}
+          onCite={onCite}
+          onCollapse={expanded ? undefined : onCollapse}
+          expanded={expanded}
+          onExpand={onExpand}
+          onSaved={refresh}
+          onDeleted={async () => {
+            closeNote();
+            await refresh();
+            await qc.invalidateQueries({ queryKey: keys.messages(notebookId) });
+          }}
+        />
+        {templatesDialog}
+      </>
     );
   }
 
@@ -348,17 +363,7 @@ export default function StudioPanel({
             )}
           </div>
 
-          {dialog === "templates" && (
-            <TemplatesDialog
-              notebookId={notebookId}
-              source={templateSource}
-              onClose={() => {
-                setDialog(null);
-                setTemplateSource(null);
-              }}
-              onRun={(task, label, options) => runTask(task, label, undefined, options)}
-            />
-          )}
+          {templatesDialog}
           {dialog === "audio" && (
             <AudioDialog
               notebookId={notebookId}

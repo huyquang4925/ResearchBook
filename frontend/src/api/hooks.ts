@@ -132,6 +132,7 @@ export function useUpdateNotebook() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...body }: NotebookUpdate & { id: string }) => api.updateNotebook(id, body),
+    onError: (e) => toast((e as Error).message, "error"),
     onSuccess: (nb) => {
       qc.setQueryData(keys.notebook(nb.id), nb);
       return qc.invalidateQueries({ queryKey: keys.notebooks });
